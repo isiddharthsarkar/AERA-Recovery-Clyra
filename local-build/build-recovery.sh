@@ -352,12 +352,26 @@ with open(prop_path, "w") as f:
     # Step F: Assemble Android Boot Image v4
     echo "[6/7] Generating Android Boot Image Header Version 4..."
     local OUT_PATH="$OUTPUT_DIR/$OUT_IMG_NAME"
+    local KERNEL_PAYLOAD="$UNPACK_DIR/kernel"
+    if [ ! -s "$KERNEL_PAYLOAD" ]; then
+        for kcand in \
+            "$PROJECT_ROOT/../Clyra-Flip/out-ruan66.android17/arch/arm64/boot/Image" \
+            "$PROJECT_ROOT/../Clyra-Flip/out-ruan66.android16/arch/arm64/boot/Image" \
+            "$PROJECT_ROOT/../Clyra-Flip/out-ruan66/arch/arm64/boot/Image" \
+            "$PROJECT_ROOT/../Clyra-Flip/arch/arm64/boot/Image"; do
+            if [ -f "$kcand" ]; then
+                KERNEL_PAYLOAD="$kcand"
+                echo "[KERNEL] Embedding Clyra-Flip Linux 6.6 kernel into recovery: $kcand"
+                break
+            fi
+        done
+    fi
     python3 "$MKBOOTIMG" \
         --header_version 4 \
         --pagesize 4096 \
-        --os_version 15.0.0 \
-        --os_patch_level 2025-12 \
-        --kernel "$UNPACK_DIR/kernel" \
+        --os_version 16.0.0 \
+        --os_patch_level 2026-11 \
+        --kernel "$KERNEL_PAYLOAD" \
         --ramdisk "$STAGE_DIR/ramdisk.lz4" \
         -o "$OUT_PATH"
 
