@@ -25,6 +25,8 @@ DOWNLOADS_DIR="/storage/emulated/0/Download"
 IMG_R11_SRC="/storage/emulated/0/Download/Nagram/recovery.img"
 IMG_R12_SRC="/storage/emulated/0/Download/Nagram/recovery_R12.img"
 MKBOOTIMG="/data/user/0/ai.antigem/files/usr/share/android-tools/mkbootimg/mkbootimg.py"
+BUILD_TIMESTAMP="$(date +%Y%m%d-%H%M)"
+export BUILD_TIMESTAMP
 
 echo "================================================================================"
 echo "    AERA RECOVERY CLYRA — CENTRALISED CORPORATE PRODUCTION BUILD PIPELINE      "
@@ -151,9 +153,7 @@ if p.returncode != 0:
     cp -f "$PROJECT_ROOT/recovery/root/system/bin/set-device" "$ROOT_DIR/system/bin/set-device"
     chmod 0755 "$ROOT_DIR/system/bin/set-device"
 
-    # 3. Install AERA Audio Bridge & Quad-Speaker Rotation Engine (PR #41)
-    cp -f "$TOOLS_DIR/aera-audio-bridge" "$ROOT_DIR/system/bin/aera-audio-bridge"
-    chmod 0755 "$ROOT_DIR/system/bin/aera-audio-bridge"
+    # 3. Install AERA Audio Bootstrap (PR #41 integration)
     cp -f "$PROJECT_ROOT/recovery/root/system/bin/aera-audio-bootstrap" "$ROOT_DIR/system/bin/aera-audio-bootstrap"
     chmod 0755 "$ROOT_DIR/system/bin/aera-audio-bootstrap"
 
@@ -170,25 +170,9 @@ if p.returncode != 0:
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/recovery.fstab" "$ROOT_DIR/etc/recovery.fstab" 2>/dev/null || true
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/twrp.flags" "$ROOT_DIR/etc/twrp.flags" 2>/dev/null || true
 
-    # 6. Update init.recovery.qcom.rc
-    if [ -f "$ROOT_DIR/init.recovery.qcom.rc" ]; then
-        grep -q "set-device" "$ROOT_DIR/init.recovery.qcom.rc" || {
-            sed -i '/chmod 0777 \/system\/bin\/unified-script.sh/a \    chmod 0755 /system/bin/set-device' "$ROOT_DIR/init.recovery.qcom.rc"
-        }
-        grep -q "aera-audio-bootstrap" "$ROOT_DIR/init.recovery.qcom.rc" || {
-            sed -i '/chmod 0755 \/system\/bin\/set-device/a \    chmod 0755 /system/bin/aera-audio-bootstrap\n    chmod 0755 /system/bin/aera-audio-bridge\n    start aera-audio-bootstrap' "$ROOT_DIR/init.recovery.qcom.rc"
-            cat >> "$ROOT_DIR/init.recovery.qcom.rc" << 'EOF'
-
-service aera-audio-bootstrap /system/bin/aera-audio-bootstrap
-    class core
-    user root
-    group root audio
-    disabled
-    oneshot
-    seclabel u:r:recovery:s0
-EOF
-        }
-    fi
+    # 6. Synchronize init.recovery.qcom.rc from AERA Recovery Tree
+    cp -f "$PROJECT_ROOT/recovery/root/init.recovery.qcom.rc" "$ROOT_DIR/init.recovery.qcom.rc"
+    chmod 0644 "$ROOT_DIR/init.recovery.qcom.rc"
 
     # 5. Patch UI splash and strings to AERA Recovery
     python3 -c '
@@ -289,9 +273,9 @@ with open(prop_path, "w") as f:
     python3 "$MKBOOTIMG" \
         --header_version 4 \
         --pagesize 4096 \
-        --os_version 16.0.0 \
-        --os_patch_level 2026-11 \
-        --kernel /dev/null \
+        --os_version 15.0.0 \
+        --os_patch_level 2025-12 \
+        --kernel "$UNPACK_DIR/kernel" \
         --ramdisk "$STAGE_DIR/ramdisk.lz4" \
         -o "$OUT_PATH"
 
@@ -314,6 +298,13 @@ with open(prop_path, "w") as f:
     local ZIP_SZ
     ZIP_SZ=$(stat -c%s "$OUTPUT_DIR/$OUT_ZIP_NAME")
     echo "[SUCCESS] Generated Flashable Zip: $OUTPUT_DIR/$OUT_ZIP_NAME ($ZIP_SZ bytes / $(awk "BEGIN {printf \"%.2f\", $ZIP_SZ/1048576}") MiB)"
+
+    # Step H: Create Timestamped Deliverables
+    local OUT_TS_IMG_NAME="${OUT_IMG_NAME%.img}-${BUILD_TIMESTAMP}.img"
+    local OUT_TS_ZIP_NAME="${OUT_ZIP_NAME%.zip}-${BUILD_TIMESTAMP}.zip"
+    cp -f "$OUT_PATH" "$OUTPUT_DIR/$OUT_TS_IMG_NAME"
+    cp -f "$OUTPUT_DIR/$OUT_ZIP_NAME" "$OUTPUT_DIR/$OUT_TS_ZIP_NAME"
+    echo "[SUCCESS] Created Timestamped Artifacts: $OUT_TS_ZIP_NAME & $OUT_TS_IMG_NAME"
 }
 
 TARGET="${1:-all}"
@@ -323,9 +314,16 @@ case "$TARGET" in
         rm -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
         cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
         cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12-${BUILD_TIMESTAMP}.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.img"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12-${BUILD_TIMESTAMP}.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.zip"
         ;;
     r11)
         build_target "r11" "$IMG_R11_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R11.3.img"
+        rm -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3-${BUILD_TIMESTAMP}.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.img"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3-${BUILD_TIMESTAMP}.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.zip"
         ;;
     all)
         build_target "r12" "$IMG_R12_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R12.img"
@@ -333,6 +331,8 @@ case "$TARGET" in
         rm -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
         cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
         cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12-${BUILD_TIMESTAMP}.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.img"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12-${BUILD_TIMESTAMP}.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.zip"
         ;;
     *)
         echo "Usage: $0 [r12|r11|all]"
@@ -353,11 +353,8 @@ cat "$OUTPUT_DIR/SHA256SUMS.txt"
 echo ""
 echo "[DEPLOY] Copying AERA Recovery flashable packages to Downloads folder ($DOWNLOADS_DIR)..."
 mkdir -p "$DOWNLOADS_DIR"
-[ -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip" ] && cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip" "$DOWNLOADS_DIR/"
-[ -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" ] && cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$DOWNLOADS_DIR/"
-[ -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" ] && cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$DOWNLOADS_DIR/"
-[ -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip" ] && cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip" "$DOWNLOADS_DIR/"
-[ -f "$OUTPUT_DIR/SHA256SUMS.txt" ] && cp -f "$OUTPUT_DIR/SHA256SUMS.txt" "$DOWNLOADS_DIR/AERA-Recovery-SHA256SUMS.txt"
+cp -f "$OUTPUT_DIR"/AERA-Recovery-* "$DOWNLOADS_DIR/"
+cp -f "$OUTPUT_DIR/SHA256SUMS.txt" "$DOWNLOADS_DIR/AERA-Recovery-SHA256SUMS.txt"
 
 echo "[DEPLOY] Downloads storage contents:"
 ls -lh "$DOWNLOADS_DIR"/AERA-Recovery-*

@@ -135,19 +135,23 @@ All recovery images and flashable zip installers are compiled locally, verified 
 
 | Artifact | Base Lineage | Type | File Size | Description |
 |---|---|---|---|---|
-| **`AERA-Recovery-v1.0-Clyra-Unified.zip`** | OrangeFox R12 Base | **Flashable ZIP** | **62.92 MiB** | **Primary recovery-flashable installer zip** for both `ruan` and `dizi` |
+| **`AERA-Recovery-v1.0-Clyra-Unified-20261123-2359.zip`** | OrangeFox R12 Base | **Flashable ZIP** | **62.93 MiB** | **Timestamped recovery-flashable installer zip** for both `ruan` and `dizi` |
+| **`AERA-Recovery-v1.0-Clyra-Unified-20261123-2359.img`** | OrangeFox R12 Base | **Boot Image v4** | **81.73 MiB** | **Timestamped fastboot-flashable recovery image** |
+| **`AERA-Recovery-v1.0-Clyra-Unified.zip`** | OrangeFox R12 Base | **Flashable ZIP** | **62.93 MiB** | Primary recovery-flashable installer zip (RUAN + DIZI) |
 | **`AERA-Recovery-v1.0-Clyra-Unified.img`** | OrangeFox R12 Base | **Boot Image v4** | **81.73 MiB** | Primary fastboot-flashable recovery image |
-| **`AERA-Recovery-v1.0-Clyra-Unified-R12.zip`** | OrangeFox R12 Base | **Flashable ZIP** | **62.92 MiB** | R12 unified flashable zip installer |
+| **`AERA-Recovery-v1.0-Clyra-Unified-R12.zip`** | OrangeFox R12 Base | **Flashable ZIP** | **62.93 MiB** | R12 unified flashable zip installer |
 | **`AERA-Recovery-v1.0-Clyra-Unified-R12.img`** | OrangeFox R12 Base | **Boot Image v4** | **81.73 MiB** | R12 unified boot image v4 |
 | **`AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip`** | OrangeFox R11.3 Base | **Flashable ZIP** | **57.93 MiB** | R11.3 legacy fallback flashable zip installer |
 | **`AERA-Recovery-v1.0-Clyra-Unified-R11.3.img`** | OrangeFox R11.3 Base | **Boot Image v4** | **76.32 MiB** | R11.3 legacy fallback boot image v4 |
 
 ### SHA256 Verification Checksums
 ```text
-953847caea42d8dfd84e50cee5208ba5c7b86bb6173cf9502ffd8fe67292fb30  AERA-Recovery-v1.0-Clyra-Unified.zip
-4489820f4072a1ae241ae51d18e3c27952e55797dd129210b647f5d6740a2a0b  AERA-Recovery-v1.0-Clyra-Unified.img
-953847caea42d8dfd84e50cee5208ba5c7b86bb6173cf9502ffd8fe67292fb30  AERA-Recovery-v1.0-Clyra-Unified-R12.zip
-4489820f4072a1ae241ae51d18e3c27952e55797dd129210b647f5d6740a2a0b  AERA-Recovery-v1.0-Clyra-Unified-R12.img
+23663d4fd19ab1f4a4dd65b0e9b1dec80106140ee78657dc9c9314ace049806c  AERA-Recovery-v1.0-Clyra-Unified-20261123-2359.zip
+6288eeb8b17e5ce36b68417d877c4b162c57a8f7436ca28b8e3aeb35c26aa23d  AERA-Recovery-v1.0-Clyra-Unified-20261123-2359.img
+23663d4fd19ab1f4a4dd65b0e9b1dec80106140ee78657dc9c9314ace049806c  AERA-Recovery-v1.0-Clyra-Unified.zip
+6288eeb8b17e5ce36b68417d877c4b162c57a8f7436ca28b8e3aeb35c26aa23d  AERA-Recovery-v1.0-Clyra-Unified.img
+23663d4fd19ab1f4a4dd65b0e9b1dec80106140ee78657dc9c9314ace049806c  AERA-Recovery-v1.0-Clyra-Unified-R12.zip
+6288eeb8b17e5ce36b68417d877c4b162c57a8f7436ca28b8e3aeb35c26aa23d  AERA-Recovery-v1.0-Clyra-Unified-R12.img
 5ef51dcfe28af102882463c99d7f7c341bff4153660bf0361144172505ec353d  AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip
 c95d4c6dcb2022cd8e849c096d9986245dd8a3d37ca397a4479805d7afa299ae  AERA-Recovery-v1.0-Clyra-Unified-R11.3.img
 ```

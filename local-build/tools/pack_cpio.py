@@ -13,8 +13,10 @@ def pack_directory_to_cpio(src_dir, out_file):
             for name in all_entries:
                 full_path = os.path.join(root, name)
                 rel_path = os.path.relpath(full_path, src_dir).replace("\\", "/")
-                # CPIO format expects ./rel_path
-                cpio_name = "./" + rel_path
+                if rel_path == "." or rel_path == "":
+                    continue
+                # Android kernel initramfs parser requires bare relative paths (e.g. "init", "system/bin/sh")
+                cpio_name = rel_path
                 st = os.lstat(full_path)
                 mode = st.st_mode
                 uid = 0

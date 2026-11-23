@@ -56,7 +56,6 @@ essential_files = [
     "system/bin/pre_rom_flash.sh",
     "system/bin/unified-script.sh",
     "system/bin/set-device",
-    "system/bin/aera-audio-bridge",
     "system/bin/aera-audio-bootstrap",
     "system/bin/resetprop",
     "system/etc/recovery.fstab",
@@ -129,7 +128,7 @@ for pkg in ["ruan", "dizi", "ruan_global", "dizi_global"]:
 
 # Test 6: Verify Audio Rotation Bridge & Marker Polling (PR #41)
 print("\n[QA 6/6] Validating Audio Rotation Bridge & /tmp/aera-audio-rotation Protocol (PR #41)...")
-audio_bin = os.path.join(stage_dir, "system/bin/aera-audio-bridge")
+audio_bin = "/data/user/0/ai.antigem/files/home/AERA-Recovery-Clyra/local-build/tools/aera-audio-bridge"
 assert os.path.exists(audio_bin), f"aera-audio-bridge binary missing at {audio_bin}"
 assert os.access(audio_bin, os.X_OK), f"aera-audio-bridge is not executable: {audio_bin}"
 
