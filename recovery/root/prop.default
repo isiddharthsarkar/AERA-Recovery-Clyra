@@ -1,0 +1,82 @@
+#
+# AERA Recovery Clyra Unified prop.default
+# Multi-Device Profile: Xiaomi Redmi Pad Pro 5G (ruan) / Redmi Pad Pro (dizi)
+#
+
+# System Identity
+ro.product.system.brand=Redmi
+ro.product.system.device=ruan
+ro.product.system.manufacturer=Xiaomi
+ro.product.system.model=Redmi Pad Pro 5G
+ro.product.system.name=ruan_global
+ro.system.product.cpu.abilist=arm64-v8a
+ro.system.product.cpu.abilist32=
+ro.system.product.cpu.abilist64=arm64-v8a
+ro.system.build.date=Sun Nov 23 22:30:00 UTC 2026
+ro.system.build.fingerprint=Redmi/ruan/ruan:16/BP2A.250305.002/OS3.0.306.0.WFSINXM:user/release-keys
+ro.system.build.id=BP2A.250305.002
+ro.system.build.tags=release-keys
+ro.system.build.type=user
+ro.system.build.version.incremental=OS3.0.306.0.WFSINXM
+ro.system.build.version.release=16
+ro.system.build.version.sdk=36
+
+# Core Device Identifiers
+ro.build.product=ruan
+ro.product.device=ruan
+ro.product.name=ruan_global
+ro.product.model=Redmi Pad Pro 5G
+ro.product.brand=Redmi
+ro.product.manufacturer=Xiaomi
+ro.product.marketname=Redmi Pad Pro 5G
+
+# Multi-Device Target Assert Overrides (Unified RUAN & DIZI Support)
+ro.twrp.target.devices=ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,garnet,clyra
+ro.aera.target.devices=ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,garnet,clyra
+ro.orangefox.target.devices=ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,garnet,clyra
+
+# Vendor & ODM Identity
+ro.product.vendor.brand=Redmi
+ro.product.vendor.device=ruan
+ro.product.vendor.model=Redmi Pad Pro 5G
+ro.product.vendor.name=ruan_global
+ro.vendor.build.fingerprint=Redmi/ruan/ruan:16/BP2A.250305.002/OS3.0.306.0.WFSINXM:user/release-keys
+
+ro.product.odm.brand=Redmi
+ro.product.odm.device=ruan
+ro.product.odm.model=Redmi Pad Pro 5G
+ro.product.odm.name=ruan_global
+ro.odm.build.fingerprint=Redmi/ruan/ruan:16/BP2A.250305.002/OS3.0.306.0.WFSINXM:user/release-keys
+
+ro.product.product.brand=Redmi
+ro.product.product.device=ruan
+ro.product.product.model=Redmi Pad Pro 5G
+ro.product.product.name=ruan_global
+ro.product.build.fingerprint=Redmi/ruan/ruan:16/BP2A.250305.002/OS3.0.306.0.WFSINXM:user/release-keys
+
+ro.product.system_ext.brand=Redmi
+ro.product.system_ext.device=ruan
+ro.product.system_ext.model=Redmi Pad Pro 5G
+ro.product.system_ext.name=ruan_global
+ro.system_ext.build.fingerprint=Redmi/ruan/ruan:16/BP2A.250305.002/OS3.0.306.0.WFSINXM:user/release-keys
+
+# Hardware & Architecture
+ro.product.board=parrot
+ro.board.platform=parrot
+ro.hardware=qcom
+ro.build.characteristics=tablet
+ro.arch=arm64
+ro.product.cpu.abi=arm64-v8a
+ro.bionic.arch=arm64
+ro.bionic.2nd_arch=
+ro.virtual_ab.enabled=true
+ro.build.ab_update=true
+ro.treble.enabled=true
+
+# Security & Recovery Configuration
+ro.secure=0
+ro.allow.mock.location=1
+ro.debuggable=1
+ro.recovery.service=AERA
+ro.aera.version=1.0-Clyra-Unified
+ro.aera.maintainer=AERA-Recovery

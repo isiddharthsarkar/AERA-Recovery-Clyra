@@ -1,0 +1,41 @@
+#
+# Copyright (C) 2024-2026 The AERA Recovery Project
+# Clyra (ruan / dizi) Qualcomm Recovery Init Script
+#
+
+on early-init
+    mkdir /firmware 0771 system system
+
+on init
+    start boot-hal-1-2
+    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
+
+on fs
+    wait /dev/block/platform/soc/${ro.boot.bootdevice}
+    symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+    symlink /dev/block/bootdevice/by-name /dev/block/by-name
+
+# Unified dynamic device personality service
+service unified-script /system/bin/unified-script.sh
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+on boot
+    chmod 0755 /system/bin/unified-script.sh
+    chmod 0755 /system/bin/set-device
+    start unified-script
+    setprop sys.usb.config adb
+
+on property:twrp.modules.loaded=true
+    start touch_report
+
+    # Mount firmware partition for modem/ADSP
+    mkdir /firmware 0771 system system
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
+
+    # Load ADSP firmware for PMIC/Audio
+    wait /sys/kernel/boot_adsp/boot 2
+    write /sys/kernel/boot_adsp/boot 1

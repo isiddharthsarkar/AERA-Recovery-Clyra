@@ -1,0 +1,76 @@
+#!/system/bin/sh
+#
+# AERA Recovery Project — Clyra Runtime Device Switcher
+# Usage:
+#   set-device          (Show current status)
+#   set-device ruan     (Switch identity to ruan / Redmi Pad Pro 5G)
+#   set-device dizi     (Switch identity to dizi / Redmi Pad Pro Wi-Fi)
+#
+
+TARGET="$1"
+CURRENT=$(getprop "ro.product.device")
+TARGETS=$(getprop "ro.twrp.target.devices")
+
+if [ -z "$TARGET" ]; then
+    echo "=========================================================="
+    echo " AERA Recovery Clyra: Multi-Device Personality Manager    "
+    echo "=========================================================="
+    echo " Active device identity : $CURRENT"
+    echo " Model                  : $(getprop ro.product.model)"
+    echo " Supported assert targets: $TARGETS"
+    echo ""
+    echo " Usage:"
+    echo "   set-device ruan   -> Switch assert personality to ruan (5G)"
+    echo "   set-device dizi   -> Switch assert personality to dizi (Wi-Fi)"
+    echo "=========================================================="
+    exit 0
+fi
+
+case "$TARGET" in
+    ruan)
+        echo "[AERA] Switching active recovery personality to: RUAN (Redmi Pad Pro 5G)..."
+        resetprop "ro.product.device" "ruan"
+        resetprop "ro.build.product" "ruan"
+        resetprop "ro.product.vendor.device" "ruan"
+        resetprop "ro.product.odm.device" "ruan"
+        resetprop "ro.product.system.device" "ruan"
+        resetprop "ro.product.system_ext.device" "ruan"
+        resetprop "ro.product.product.device" "ruan"
+        resetprop "ro.product.bootimage.device" "ruan"
+        resetprop "ro.product.name" "ruan_global"
+        resetprop "ro.product.model" "Redmi Pad Pro 5G"
+        resetprop "ro.product.marketname" "Redmi Pad Pro 5G"
+        resetprop "ro.system.build.fingerprint" "Redmi/ruan/ruan:16/BP2A.250305.002/OS3.0.306.0.WFSINXM:user/release-keys"
+        resetprop "ro.build.fingerprint" "Redmi/ruan/ruan:16/BP2A.250305.002/OS3.0.306.0.WFSINXM:user/release-keys"
+        echo "ruan" > /tmp/.device
+        echo "ruan" > /data/recovery/.device 2>/dev/null || true
+        echo "ruan" > /sdcard/Fox/.device 2>/dev/null || true
+        echo "ruan" > /sdcard/.device 2>/dev/null || true
+        echo "[SUCCESS] Active device is now: ruan. All installer asserts matching 'ruan' will succeed."
+        ;;
+    dizi)
+        echo "[AERA] Switching active recovery personality to: DIZI (Redmi Pad Pro Wi-Fi)..."
+        resetprop "ro.product.device" "dizi"
+        resetprop "ro.build.product" "dizi"
+        resetprop "ro.product.vendor.device" "dizi"
+        resetprop "ro.product.odm.device" "dizi"
+        resetprop "ro.product.system.device" "dizi"
+        resetprop "ro.product.system_ext.device" "dizi"
+        resetprop "ro.product.product.device" "dizi"
+        resetprop "ro.product.bootimage.device" "dizi"
+        resetprop "ro.product.name" "dizi_global"
+        resetprop "ro.product.model" "Redmi Pad Pro"
+        resetprop "ro.product.marketname" "Redmi Pad Pro"
+        resetprop "ro.system.build.fingerprint" "Redmi/dizi/dizi:16/BP2A.250305.002/OS3.0.306.0.WNMINXM:user/release-keys"
+        resetprop "ro.build.fingerprint" "Redmi/dizi/dizi:16/BP2A.250305.002/OS3.0.306.0.WNMINXM:user/release-keys"
+        echo "dizi" > /tmp/.device
+        echo "dizi" > /data/recovery/.device 2>/dev/null || true
+        echo "dizi" > /sdcard/Fox/.device 2>/dev/null || true
+        echo "dizi" > /sdcard/.device 2>/dev/null || true
+        echo "[SUCCESS] Active device is now: dizi. All installer asserts matching 'dizi' will succeed."
+        ;;
+    *)
+        echo "[ERROR] Invalid target device: '$TARGET'. Valid choices: ruan, dizi"
+        exit 1
+        ;;
+esac
