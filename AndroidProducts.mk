@@ -3,8 +3,11 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/aera_clyra.mk
+    $(LOCAL_DIR)/aera_clyra.mk \
+    $(LOCAL_DIR)/twrp_clyra.mk
 
 COMMON_LUNCH_CHOICES := \
     aera_clyra-eng \
-    aera_clyra-userdebug
+    aera_clyra-userdebug \
+    twrp_clyra-eng \
+    twrp_clyra-userdebug

@@ -107,3 +107,20 @@ OF_MAINTAINER := AERA-Recovery
 FOX_BUILD_TYPE := Official
 FOX_USE_TWRP_RECOVERY_IMAGE_BUILDER := 1
 FOX_USE_SPECIFIC_ORANGEFOX_SETTINGS := 1
+
+# AERA Project Display & Audio Integration
+AERA_FRAMERATE := 120
+AERA_UI_ADAPTIVE_RESOLUTION := true
+AERA_DEFAULT_BRIGHTNESS := 1023
+AERA_MAX_BRIGHTNESS := 2047
+AERA_NO_SCREEN_BLANK := true
+BOARD_USES_GENERIC_KERNEL_IMAGE := true
+AERA_USE_LEGACY_BATTERY_SERVICES := true
+
+# System & Vendor Properties
+TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop
+TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
+
+# AERA Vendor Modules Configuration
+AERA_LOAD_VENDOR_MODULES := "rproc_qcom_common.ko qcom_q6v5.ko qcom_q6v5_pas.ko qcom_esoc.ko qcom_sysmon.ko qcom_smd.ko qcom_glink_smem.ko qcom_glink.ko pdr_interface.ko qmi_helpers.ko audio_pkt_dlkm.ko audio_prm_dlkm.ko wsa883x_dlkm.ko xiaomi_touch.ko goodix_core.ko focaltech_fts.ko cnss2.ko msm_kgsl.ko"
+AERA_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true

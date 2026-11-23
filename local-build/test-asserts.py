@@ -50,6 +50,10 @@ print("  [PASS] LZ4 legacy stream signature valid.")
 print("\n[QA 3/6] Inspecting Patched Ramdisk Filesystem...")
 stage_dir = "/data/user/0/ai.antigem/files/home/AERA-Recovery-Clyra/local-build/work/r12/root"
 essential_files = [
+    "board-info.txt",
+    "bbx_applets.lst",
+    "system/bin/runatboot.sh",
+    "system/bin/pre_rom_flash.sh",
     "system/bin/unified-script.sh",
     "system/bin/set-device",
     "system/bin/aera-audio-bridge",

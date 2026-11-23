@@ -157,13 +157,20 @@ if p.returncode != 0:
     cp -f "$PROJECT_ROOT/recovery/root/system/bin/aera-audio-bootstrap" "$ROOT_DIR/system/bin/aera-audio-bootstrap"
     chmod 0755 "$ROOT_DIR/system/bin/aera-audio-bootstrap"
 
-    # 4. Update recovery fstab and twrp.flags
+    # 4. Install AERA Project scripts & board definitions
+    cp -f "$PROJECT_ROOT/board-info.txt" "$ROOT_DIR/board-info.txt"
+    cp -f "$PROJECT_ROOT/recovery/root/bbx_applets.lst" "$ROOT_DIR/bbx_applets.lst"
+    cp -f "$PROJECT_ROOT/recovery/root/system/bin/runatboot.sh" "$ROOT_DIR/system/bin/runatboot.sh"
+    cp -f "$PROJECT_ROOT/recovery/root/system/bin/pre_rom_flash.sh" "$ROOT_DIR/system/bin/pre_rom_flash.sh"
+    chmod 0755 "$ROOT_DIR/system/bin/runatboot.sh" "$ROOT_DIR/system/bin/pre_rom_flash.sh"
+
+    # 5. Update recovery fstab and twrp.flags
     cp -f "$PROJECT_ROOT/recovery/root/system/etc/recovery.fstab" "$ROOT_DIR/system/etc/recovery.fstab"
     cp -f "$PROJECT_ROOT/recovery/root/system/etc/twrp.flags" "$ROOT_DIR/system/etc/twrp.flags"
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/recovery.fstab" "$ROOT_DIR/etc/recovery.fstab" 2>/dev/null || true
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/twrp.flags" "$ROOT_DIR/etc/twrp.flags" 2>/dev/null || true
 
-    # 5. Update init.recovery.qcom.rc
+    # 6. Update init.recovery.qcom.rc
     if [ -f "$ROOT_DIR/init.recovery.qcom.rc" ]; then
         grep -q "set-device" "$ROOT_DIR/init.recovery.qcom.rc" || {
             sed -i '/chmod 0777 \/system\/bin\/unified-script.sh/a \    chmod 0755 /system/bin/set-device' "$ROOT_DIR/init.recovery.qcom.rc"
