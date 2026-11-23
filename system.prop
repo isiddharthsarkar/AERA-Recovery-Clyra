@@ -14,3 +14,10 @@ persist.sys.oem.otg_support=true
 ro.surface_flinger.has_wide_color_display=true
 ro.surface_flinger.has_HDR_display=true
 ro.surface_flinger.use_color_management=true
+vendor.display.enable_spr=1
+
+# Gatekeeper & Security
+vendor.gatekeeper.is_security_level_spu=0
+
+# FUSE Passthrough
+persist.sys.fuse.passthrough.enable=true

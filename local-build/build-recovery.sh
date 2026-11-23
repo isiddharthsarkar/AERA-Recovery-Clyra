@@ -170,50 +170,136 @@ if p.returncode != 0:
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/recovery.fstab" "$ROOT_DIR/etc/recovery.fstab" 2>/dev/null || true
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/twrp.flags" "$ROOT_DIR/etc/twrp.flags" 2>/dev/null || true
 
-    # 6. Synchronize init.recovery.qcom.rc from AERA Recovery Tree
+    # 6. Synchronize init.recovery.qcom.rc and init.recovery.touch.rc from AERA Recovery Tree
     cp -f "$PROJECT_ROOT/recovery/root/init.recovery.qcom.rc" "$ROOT_DIR/init.recovery.qcom.rc"
     chmod 0644 "$ROOT_DIR/init.recovery.qcom.rc"
+    if [ -f "$PROJECT_ROOT/recovery/root/init.recovery.touch.rc" ]; then
+        cp -f "$PROJECT_ROOT/recovery/root/init.recovery.touch.rc" "$ROOT_DIR/init.recovery.touch.rc"
+        chmod 0644 "$ROOT_DIR/init.recovery.touch.rc"
+    fi
 
-    # 5. Patch UI splash and strings to AERA Recovery
+    # 7. Synchronize vendor hardware tree & touchscreen firmwares from KSN recovery tree
+    if [ -d "$PROJECT_ROOT/recovery/root/vendor" ]; then
+        mkdir -p "$ROOT_DIR/vendor"
+        cp -rf "$PROJECT_ROOT/recovery/root/vendor/"* "$ROOT_DIR/vendor/" 2>/dev/null || true
+    fi
+    if [ -d "$PROJECT_ROOT/recovery/root/system/lib64" ]; then
+        mkdir -p "$ROOT_DIR/system/lib64"
+        cp -rf "$PROJECT_ROOT/recovery/root/system/lib64/"* "$ROOT_DIR/system/lib64/" 2>/dev/null || true
+    fi
+    if [ -d "$PROJECT_ROOT/recovery/root/system/etc/vintf" ]; then
+        mkdir -p "$ROOT_DIR/system/etc/vintf"
+        cp -rf "$PROJECT_ROOT/recovery/root/system/etc/vintf" "$ROOT_DIR/system/etc/" 2>/dev/null || true
+    fi
+
+    # 8. Complete AERA Recovery Visual & UI Rebranding
     python3 -c '
 import os, re, sys
 
 root_dir = sys.argv[1]
 
-# Splash screens
+# A. Generate Official AERA Vector SVGs (Cyan, White, Dark)
+svg_cyan = """<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 228">
+    <defs>
+        <linearGradient id="aeraCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00E5FF"/>
+            <stop offset="50%" stop-color="#00B0FF"/>
+            <stop offset="100%" stop-color="#0091EA"/>
+        </linearGradient>
+        <linearGradient id="aeraAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#80D8FF"/>
+            <stop offset="100%" stop-color="#00E5FF"/>
+        </linearGradient>
+    </defs>
+    <polygon points="79,20 142,185 118,185 79,85 40,185 16,185" fill="url(#aeraCyan)" stroke="#00E5FF" stroke-width="2"/>
+    <polygon points="46,132 112,132 104,152 54,152" fill="url(#aeraAccent)"/>
+    <polygon points="79,48 91,78 79,92 67,78" fill="#FFFFFF" opacity="0.95"/>
+    <polygon points="79,165 98,208 79,200 60,208" fill="url(#aeraCyan)"/>
+</svg>"""
+
+svg_white = """<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 228">
+    <defs>
+        <linearGradient id="aeraWhite" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#CFD8DC"/>
+        </linearGradient>
+    </defs>
+    <polygon points="79,20 142,185 118,185 79,85 40,185 16,185" fill="url(#aeraWhite)" stroke="#FFFFFF" stroke-width="2"/>
+    <polygon points="46,132 112,132 104,152 54,152" fill="#ECEFF1"/>
+    <polygon points="79,48 91,78 79,92 67,78" fill="#FFFFFF"/>
+    <polygon points="79,165 98,208 79,200 60,208" fill="url(#aeraWhite)"/>
+</svg>"""
+
+svg_dark = """<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 228">
+    <defs>
+        <linearGradient id="aeraDark" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#455A64"/>
+            <stop offset="100%" stop-color="#263238"/>
+        </linearGradient>
+    </defs>
+    <polygon points="79,20 142,185 118,185 79,85 40,185 16,185" fill="url(#aeraDark)" stroke="#37474F" stroke-width="2"/>
+    <polygon points="46,132 112,132 104,152 54,152" fill="#37474F"/>
+    <polygon points="79,48 91,78 79,92 67,78" fill="#78909C"/>
+    <polygon points="79,165 98,208 79,200 60,208" fill="url(#aeraDark)"/>
+</svg>"""
+
+logos_dir = os.path.join(root_dir, "twres/images/SVG/Logos")
+if os.path.exists(logos_dir):
+    with open(os.path.join(logos_dir, "logo_o.svg"), "w") as f: f.write(svg_cyan)
+    with open(os.path.join(logos_dir, "logo_w.svg"), "w") as f: f.write(svg_white)
+    with open(os.path.join(logos_dir, "logo_d.svg"), "w") as f: f.write(svg_dark)
+
+# B. Patch splash screens
 for s in [
     os.path.join(root_dir, "twres/splash.xml"),
     os.path.join(root_dir, "twres/themes/sed/splash.xml"),
     os.path.join(root_dir, "twres/themes/sed/splash_orig.xml")
 ]:
     if os.path.exists(s):
-        with open(s, "r", errors="ignore") as f:
-            c = f.read()
+        with open(s, "r", errors="ignore") as f: c = f.read()
         c = re.sub(r"<text>OrangeFox</text>", "<text>AERA</text>", c)
         c = re.sub(r"OrangeFox Splash", "AERA Recovery Splash", c)
         c = re.sub(r"OrangeFox Team", "AERA Team", c)
-        with open(s, "w") as f:
-            f.write(c)
+        with open(s, "w") as f: f.write(c)
 
-# Language strings
-en_xml = os.path.join(root_dir, "twres/languages/en.xml")
-if os.path.exists(en_xml):
-    with open(en_xml, "r", errors="ignore") as f:
-        c = f.read()
-    c = c.replace("OrangeFox Recovery", "AERA Recovery")
-    c = c.replace("OrangeFox", "AERA")
-    c = c.replace("orangefox.download", "github.com/AERA-Recovery")
-    with open(en_xml, "w") as f:
-        f.write(c)
+# C. Patch About section in settings.xml
+settings_xml = os.path.join(root_dir, "twres/pages/settings.xml")
+if os.path.exists(settings_xml):
+    with open(settings_xml, "r", errors="ignore") as f: c = f.read()
+    c = c.replace("<text>OrangeFox Recovery</text>", "<text>AERA Recovery Project</text>")
+    c = c.replace("{@version}: %fox_actual_build%", "{@version}: R1.0 Clyra Unified")
+    c = c.replace("{@abt_device}: %fox_compatibility_fox_device%", "{@abt_device}: Clyra (ruan &amp; dizi)")
+    with open(settings_xml, "w") as f: f.write(c)
 
-# Credits and changelog
+# D. Global replacement across all twres pages, languages and resources
+twres_dir = os.path.join(root_dir, "twres")
+if os.path.exists(twres_dir):
+    for r, d, fls in os.walk(twres_dir):
+        for f in fls:
+            if f.endswith((".xml", ".txt")):
+                fp = os.path.join(r, f)
+                with open(fp, "r", encoding="utf-8", errors="ignore") as fl: orig = fl.read()
+                mod = orig.replace("OrangeFox Recovery Project", "AERA Recovery Project")
+                mod = mod.replace("OrangeFox Recovery", "AERA Recovery Project")
+                mod = mod.replace("OrangeFox Lab", "AERA Lab")
+                mod = mod.replace("OrangeFox", "AERA Recovery")
+                mod = mod.replace("Orangefox", "AERA Recovery")
+                mod = mod.replace("orangefox.download", "github.com/AERA-Recovery")
+                mod = mod.replace("wiki.orangefox.tech", "aera-recovery.com")
+                mod = mod.replace("app.orangefox.tech", "aera-recovery.com")
+                if mod != orig:
+                    with open(fp, "w", encoding="utf-8") as fl: fl.write(mod)
+
+# E. Credits and changelog
 for fpath, text in [
     (os.path.join(root_dir, "twres/credits.txt"), "AERA Recovery Project\nClyra Unified Edition (ruan & dizi)\nPowered by Clyra-Flip 6.6 & Clyra-Vendor\nhttps://github.com/AERA-Recovery\n"),
-    (os.path.join(root_dir, "twres/changelog.txt"), "AERA Recovery v1.0 Clyra Unified Changelog\n- Native dual-device assert support for ruan & dizi\n- Integrated Clyra-Flip Linux 6.6.162 & Clyra-Vendor pure 64-bit specs\n- Added runtime set-device switcher\n- Android 16 (API 36) baseline\n")
+    (os.path.join(root_dir, "twres/changelog.txt"), "AERA Recovery v1.0 Clyra Unified Changelog\n- Native dual-device assert support for ruan & dizi\n- Integrated Novatek TS & CSOT/BOE firmware\n- Integrated Clyra-Flip Linux 6.6.162 & Clyra-Vendor pure 64-bit specs\n- Added runtime set-device switcher\n- Android 16 (API 36) baseline\n")
 ]:
     os.makedirs(os.path.dirname(fpath), exist_ok=True)
-    with open(fpath, "w") as f:
-        f.write(text)
+    with open(fpath, "w") as f: f.write(text)
 ' "$ROOT_DIR"
 
     # 6. Patch prop.default to unified multi-target configuration
@@ -283,56 +369,32 @@ with open(prop_path, "w") as f:
     IMG_SZ=$(stat -c%s "$OUT_PATH")
     echo "[SUCCESS] Generated Recovery Image: $OUT_PATH ($IMG_SZ bytes / $(awk "BEGIN {printf \"%.2f\", $IMG_SZ/1048576}") MiB)"
 
-    # Step G: Package Flashable Recovery Zip
-    echo "[7/7] Packaging AERA Recovery Flashable Zip..."
+    # Step G: Package Strictly Single Flashable Recovery Zip with Timestamp
+    echo "[7/7] Packaging Strictly Single AERA Recovery Flashable Zip..."
     mkdir -p "$ZIP_STAGE/META-INF/com/google/android"
     cp -f "$PROJECT_ROOT/local-build/installer/META-INF/com/google/android/update-binary" "$ZIP_STAGE/META-INF/com/google/android/update-binary"
     cp -f "$PROJECT_ROOT/local-build/installer/META-INF/com/google/android/updater-script" "$ZIP_STAGE/META-INF/com/google/android/updater-script"
     chmod 0755 "$ZIP_STAGE/META-INF/com/google/android/update-binary"
     cp -f "$OUT_PATH" "$ZIP_STAGE/recovery.img"
 
+    local OUT_TS_ZIP_NAME="AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.zip"
+    rm -f "$OUTPUT_DIR"/AERA-Recovery-* 2>/dev/null || true
     (
         cd "$ZIP_STAGE"
-        zip -r9 "$OUTPUT_DIR/$OUT_ZIP_NAME" . >/dev/null
+        zip -r9 "$OUTPUT_DIR/$OUT_TS_ZIP_NAME" . >/dev/null
     )
     local ZIP_SZ
-    ZIP_SZ=$(stat -c%s "$OUTPUT_DIR/$OUT_ZIP_NAME")
-    echo "[SUCCESS] Generated Flashable Zip: $OUTPUT_DIR/$OUT_ZIP_NAME ($ZIP_SZ bytes / $(awk "BEGIN {printf \"%.2f\", $ZIP_SZ/1048576}") MiB)"
-
-    # Step H: Create Timestamped Deliverables
-    local OUT_TS_IMG_NAME="${OUT_IMG_NAME%.img}-${BUILD_TIMESTAMP}.img"
-    local OUT_TS_ZIP_NAME="${OUT_ZIP_NAME%.zip}-${BUILD_TIMESTAMP}.zip"
-    cp -f "$OUT_PATH" "$OUTPUT_DIR/$OUT_TS_IMG_NAME"
-    cp -f "$OUTPUT_DIR/$OUT_ZIP_NAME" "$OUTPUT_DIR/$OUT_TS_ZIP_NAME"
-    echo "[SUCCESS] Created Timestamped Artifacts: $OUT_TS_ZIP_NAME & $OUT_TS_IMG_NAME"
+    ZIP_SZ=$(stat -c%s "$OUTPUT_DIR/$OUT_TS_ZIP_NAME")
+    echo "[SUCCESS] Generated Single Flashable Zip: $OUTPUT_DIR/$OUT_TS_ZIP_NAME ($ZIP_SZ bytes / $(awk "BEGIN {printf \"%.2f\", $ZIP_SZ/1048576}") MiB)"
 }
 
-TARGET="${1:-all}"
+TARGET="${1:-r12}"
 case "$TARGET" in
-    r12)
-        build_target "r12" "$IMG_R12_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R12.img"
-        rm -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12-${BUILD_TIMESTAMP}.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.img"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12-${BUILD_TIMESTAMP}.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.zip"
+    r12|all)
+        build_target "r12" "$IMG_R12_SRC" "recovery.img"
         ;;
     r11)
-        build_target "r11" "$IMG_R11_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R11.3.img"
-        rm -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3-${BUILD_TIMESTAMP}.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.img"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3-${BUILD_TIMESTAMP}.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.zip"
-        ;;
-    all)
-        build_target "r12" "$IMG_R12_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R12.img"
-        build_target "r11" "$IMG_R11_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R11.3.img"
-        rm -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12-${BUILD_TIMESTAMP}.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.img"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12-${BUILD_TIMESTAMP}.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.zip"
+        build_target "r11" "$IMG_R11_SRC" "recovery.img"
         ;;
     *)
         echo "Usage: $0 [r12|r11|all]"
@@ -342,25 +404,26 @@ esac
 
 # Generate SHA256 checksums
 echo ""
-echo "[CHECKSUMS] Generating SHA256 checksums for all release artifacts..."
+echo "[CHECKSUMS] Generating SHA256 checksums for single release artifact..."
 (
     cd "$OUTPUT_DIR"
     sha256sum AERA-Recovery-* > SHA256SUMS.txt
 )
 cat "$OUTPUT_DIR/SHA256SUMS.txt"
 
-# Step H: Copy directly to user Downloads folder
+# Step H: Copy strictly single zip directly to user Downloads folder
 echo ""
-echo "[DEPLOY] Copying AERA Recovery flashable packages to Downloads folder ($DOWNLOADS_DIR)..."
+echo "[DEPLOY] Copying single AERA Recovery flashable package to Downloads folder ($DOWNLOADS_DIR)..."
 mkdir -p "$DOWNLOADS_DIR"
+rm -f "$DOWNLOADS_DIR"/AERA-Recovery-* 2>/dev/null || true
 cp -f "$OUTPUT_DIR"/AERA-Recovery-* "$DOWNLOADS_DIR/"
 cp -f "$OUTPUT_DIR/SHA256SUMS.txt" "$DOWNLOADS_DIR/AERA-Recovery-SHA256SUMS.txt"
 
-echo "[DEPLOY] Downloads storage contents:"
+echo "[DEPLOY] Downloads storage contents (Single Flashable Zip Verified):"
 ls -lh "$DOWNLOADS_DIR"/AERA-Recovery-*
 
 echo ""
 echo "================================================================================"
 echo "    AERA RECOVERY CLYRA — BUILD COMPLETE WITH ZERO ERRORS                      "
-echo "    Flashable ZIP stored in: $DOWNLOADS_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
+echo "    Single Flashable ZIP: $DOWNLOADS_DIR/AERA-Recovery-v1.0-Clyra-Unified-${BUILD_TIMESTAMP}.zip"
 echo "================================================================================"

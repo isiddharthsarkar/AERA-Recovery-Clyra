@@ -3,12 +3,17 @@
 # Clyra (ruan / dizi) Qualcomm Recovery Init Script
 #
 
+import /init.recovery.touch.rc
+
 on early-init
     mkdir /firmware 0771 system system
+    write /sys/fs/selinux/enforce 0
 
 on init
     start boot-hal-1-2
     write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
+    write /sys/class/backlight/panel0-backlight/brightness 200
+    setprop prepdecrypt.setpatch true
 
 on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
@@ -51,4 +56,13 @@ service aera-audio-bootstrap /system/bin/aera-audio-bootstrap
     disabled
     oneshot
     seclabel u:r:recovery:s0
+
+service post-boot-script /system/bin/sh -c /vendor/bin/init.kernel.post_boot-parrot.sh
+    user root
+    group root
+    oneshot
+    seclabel u:r:recovery:s0
+
+on property:ro.crypto.state=encrypted && property:ro.boot.dynamic_partitions=true
+    start prepdecrypt.vendor
 

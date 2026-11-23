@@ -4,10 +4,20 @@ AERA Recovery Clyra — QA & Assert Simulation Validation Test Suite
 Department 4: Quality Assurance & Verification Dept
 """
 
-import os, sys, struct, subprocess
+import os, sys, struct, subprocess, glob, zipfile
 
 OUTPUT_DIR = "/data/user/0/ai.antigem/files/home/AERA-Recovery-Clyra/output"
-TEST_IMG = os.path.join(OUTPUT_DIR, "AERA-Recovery-v1.0-Clyra-Unified-R12.img")
+zip_candidates = glob.glob(os.path.join(OUTPUT_DIR, "AERA-Recovery-v1.0-Clyra-Unified-*.zip"))
+assert len(zip_candidates) >= 1, f"No AERA Recovery flashable zip found in {OUTPUT_DIR}"
+TARGET_ZIP = sorted(zip_candidates)[-1]
+print(f"Target Flashable Package: {TARGET_ZIP}")
+
+# Extract recovery.img from the flashable zip to a temp path for testing
+STAGE_DIR = "/data/user/0/ai.antigem/files/home/AERA-Recovery-Clyra/local-build/work/r12"
+TEST_IMG = os.path.join(STAGE_DIR, "zip_stage/recovery.img")
+if not os.path.exists(TEST_IMG):
+    with zipfile.ZipFile(TARGET_ZIP, "r") as z:
+        z.extract("recovery.img", os.path.dirname(TEST_IMG))
 
 print("=" * 80)
 print("  AERA RECOVERY CLYRA — QUALITY ASSURANCE & ASSERT VALIDATION TEST SUITE")
@@ -61,7 +71,12 @@ essential_files = [
     "system/etc/recovery.fstab",
     "system/etc/twrp.flags",
     "prop.default",
-    "init.recovery.qcom.rc"
+    "init.recovery.qcom.rc",
+    "init.recovery.touch.rc",
+    "vendor/bin/init.kernel.post_boot-parrot.sh",
+    "vendor/firmware/novatek_ts_fw_boe.bin",
+    "vendor/firmware/novatek_ts_fw_csot.bin",
+    "twres/images/SVG/Logos/logo_o.svg"
 ]
 for ef in essential_files:
     full_path = os.path.join(stage_dir, ef)
@@ -81,6 +96,14 @@ assert "ro.product.device=garnet" not in props, "Old garnet prop still present!"
 print("  ro.twrp.target.devices: ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,garnet,clyra")
 print("  Default fallback identity: ruan")
 print("  [PASS] prop.default successfully cleansed of garnet and single-dizi locks.")
+
+# Verify AERA Splash & UI Brand Cleansing
+splash_path = os.path.join(stage_dir, "twres/splash.xml")
+with open(splash_path, "r", errors="ignore") as f:
+    splash_c = f.read()
+assert "<text>AERA</text>" in splash_c, "Missing AERA text in splash.xml"
+assert "<text>OrangeFox</text>" not in splash_c, "Old OrangeFox text still in splash.xml"
+print("  [PASS] AERA Recovery branding and splash XML fully verified.")
 
 # Test 5: Dynamic Assert Simulation Engine
 print("\n[QA 5/6] Simulating Multi-Device Assert Matrix (RUAN vs DIZI)...")
