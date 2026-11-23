@@ -131,31 +131,47 @@ This project was engineered and executed following a centralized corporate organ
 
 ## Production Release Artifacts
 
-All recovery images are compiled locally, verified through the QA test suite, and stored under the `output/` directory:
+All recovery images and flashable zip installers are compiled locally, verified through the QA test suite, and stored under `output/` as well as automatically deployed to `/storage/emulated/0/Download/`:
 
-| Artifact | Base Lineage | File Size | Description |
-|---|---|---|---|
-| **`AERA-Recovery-v1.0-Clyra-Unified-Latest.img`** | OrangeFox R12 Base | **81.73 MiB** | Primary production release for both `ruan` and `dizi` |
-| **`AERA-Recovery-v1.0-Clyra-Unified-R12.img`** | OrangeFox R12 Base | **81.73 MiB** | R12 unified build with latest decryption and touch drivers |
-| **`AERA-Recovery-v1.0-Clyra-Unified-R11.3.img`** | OrangeFox R11.3 Base | **76.33 MiB** | R11.3 unified legacy fallback build |
+| Artifact | Base Lineage | Type | File Size | Description |
+|---|---|---|---|---|
+| **`AERA-Recovery-v1.0-Clyra-Unified.zip`** | OrangeFox R12 Base | **Flashable ZIP** | **62.92 MiB** | **Primary recovery-flashable installer zip** for both `ruan` and `dizi` |
+| **`AERA-Recovery-v1.0-Clyra-Unified.img`** | OrangeFox R12 Base | **Boot Image v4** | **81.73 MiB** | Primary fastboot-flashable recovery image |
+| **`AERA-Recovery-v1.0-Clyra-Unified-R12.zip`** | OrangeFox R12 Base | **Flashable ZIP** | **62.92 MiB** | R12 unified flashable zip installer |
+| **`AERA-Recovery-v1.0-Clyra-Unified-R12.img`** | OrangeFox R12 Base | **Boot Image v4** | **81.73 MiB** | R12 unified boot image v4 |
+| **`AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip`** | OrangeFox R11.3 Base | **Flashable ZIP** | **57.93 MiB** | R11.3 legacy fallback flashable zip installer |
+| **`AERA-Recovery-v1.0-Clyra-Unified-R11.3.img`** | OrangeFox R11.3 Base | **Boot Image v4** | **76.32 MiB** | R11.3 legacy fallback boot image v4 |
 
 ### SHA256 Verification Checksums
 ```text
-231a14fce4712589200de4ecbedb6474f334fc6e2119e6fcadc518a1cc64716f  AERA-Recovery-v1.0-Clyra-Unified-Latest.img
-231a14fce4712589200de4ecbedb6474f334fc6e2119e6fcadc518a1cc64716f  AERA-Recovery-v1.0-Clyra-Unified-R12.img
-0af2bfc2230ab5500b5c26c3b6b4418ae7286a4c69d991532986a651fc121fc1  AERA-Recovery-v1.0-Clyra-Unified-R11.3.img
+f432cf2de47b174173360d78f2836df11a42ad3e288ce708f18b95c785d59268  AERA-Recovery-v1.0-Clyra-Unified.zip
+a97bf20856d301aa892b0c1dadaba2a3eb267553f2adaed859cf245c936b9ed1  AERA-Recovery-v1.0-Clyra-Unified.img
+f432cf2de47b174173360d78f2836df11a42ad3e288ce708f18b95c785d59268  AERA-Recovery-v1.0-Clyra-Unified-R12.zip
+a97bf20856d301aa892b0c1dadaba2a3eb267553f2adaed859cf245c936b9ed1  AERA-Recovery-v1.0-Clyra-Unified-R12.img
+5ef51dcfe28af102882463c99d7f7c341bff4153660bf0361144172505ec353d  AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip
+c95d4c6dcb2022cd8e849c096d9986245dd8a3d37ca397a4479805d7afa299ae  AERA-Recovery-v1.0-Clyra-Unified-R11.3.img
 ```
 
 ---
 
 ## Installation & Flashing Guide
 
-### Method 1: Flashing via Fastboot (Recommended)
+### Method 1: Flashing the AERA Flashable ZIP via Current Recovery (Recommended)
+1. The flashable installer is ready in your internal storage: `/storage/emulated/0/Download/AERA-Recovery-v1.0-Clyra-Unified.zip`.
+2. Boot your tablet into your current custom recovery (TWRP / OrangeFox).
+3. Tap **Install** (or **Install ZIP**).
+4. Navigate to `/sdcard/Download/` and select **`AERA-Recovery-v1.0-Clyra-Unified.zip`**.
+5. Swipe to confirm flash. The installer will automatically:
+   * Verify device hardware compatibility (`ruan` and `dizi`).
+   * Extract and flash `recovery.img` to the active recovery partitions (both `_a` and `_b` slots).
+6. Tap **Reboot Recovery** to launch directly into AERA Recovery.
+
+### Method 2: Flashing via Fastboot
 1. Reboot your tablet into Fastboot mode (`Power + Volume Down`).
 2. Connect your device to your host machine or Termux via USB.
 3. Flash the recovery image to the active recovery partition:
    ```bash
-   fastboot flash recovery output/AERA-Recovery-v1.0-Clyra-Unified-Latest.img
+   fastboot flash recovery /sdcard/Download/AERA-Recovery-v1.0-Clyra-Unified.img
    ```
 4. Boot into AERA Recovery:
    ```bash

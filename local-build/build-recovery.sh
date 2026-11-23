@@ -3,6 +3,8 @@
 # AERA Recovery Project — Clyra Local Build Pipeline
 # Centralised Corporate Build Automation System
 # Bypasses GitHub Actions by building locally on Termux / Linux
+# Builds both flashable recovery zip packages and standalone recovery.img
+# Automatically deploys artifacts to device Downloads storage
 #
 # Usage:
 #   ./build-recovery.sh [r12|r11|all]
@@ -17,6 +19,8 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 TOOLS_DIR="$SCRIPT_DIR/tools"
 OUTPUT_DIR="$PROJECT_ROOT/output"
 WORK_DIR="$SCRIPT_DIR/work"
+DOWNLOADS_DIR="/storage/emulated/0/Download"
+[ ! -d "$DOWNLOADS_DIR" ] && DOWNLOADS_DIR="/sdcard/Download"
 
 IMG_R11_SRC="/storage/emulated/0/Download/Nagram/recovery.img"
 IMG_R12_SRC="/storage/emulated/0/Download/Nagram/recovery_R12.img"
@@ -40,12 +44,14 @@ build_target() {
     local TARGET_NAME="$1"
     local SRC_IMG="$2"
     local OUT_IMG_NAME="$3"
+    local OUT_ZIP_NAME="${OUT_IMG_NAME%.img}.zip"
 
     echo ""
     echo "--------------------------------------------------------------------------------"
     echo "[STAGE] Building AERA Recovery Clyra: $TARGET_NAME"
     echo "  Source image: $SRC_IMG"
-    echo "  Output target: $OUTPUT_DIR/$OUT_IMG_NAME"
+    echo "  Output target img: $OUTPUT_DIR/$OUT_IMG_NAME"
+    echo "  Output flashable zip: $OUTPUT_DIR/$OUT_ZIP_NAME"
     echo "--------------------------------------------------------------------------------"
 
     if [ ! -f "$SRC_IMG" ]; then
@@ -56,15 +62,16 @@ build_target() {
     local STAGE_DIR="$WORK_DIR/$TARGET_NAME"
     local UNPACK_DIR="$STAGE_DIR/unpacked"
     local ROOT_DIR="$STAGE_DIR/root"
+    local ZIP_STAGE="$STAGE_DIR/zip_pkg"
     rm -rf "$STAGE_DIR"
-    mkdir -p "$UNPACK_DIR" "$ROOT_DIR"
+    mkdir -p "$UNPACK_DIR" "$ROOT_DIR" "$ZIP_STAGE"
 
     # Step A: Unpack boot image header v4
-    echo "[1/6] Unpacking Android Boot Image v4..."
+    echo "[1/7] Unpacking Android Boot Image v4..."
     unpack_bootimg --boot_img "$SRC_IMG" --out "$UNPACK_DIR" --format mkbootimg > "$STAGE_DIR/bootargs.txt"
 
     # Step B: Decompress ramdisk
-    echo "[2/6] Decompressing LZ4 legacy ramdisk..."
+    echo "[2/7] Decompressing LZ4 legacy ramdisk..."
     python3 -c '
 import os, struct, subprocess, sys
 
@@ -123,8 +130,8 @@ if p.returncode != 0:
     sys.exit(p.returncode)
 ' "$UNPACK_DIR/ramdisk" "$ROOT_DIR"
 
-    # Step C: Apply AERA Unified Clyra Patches
-    echo "[3/6] Applying AERA Unified Multi-Device patches..."
+    # Step C: Apply AERA Unified Multi-Device patches & Brand to AERA Recovery
+    echo "[3/7] Applying AERA Unified Multi-Device patches & AERA Recovery branding..."
     # 1. Install unified dynamic personality engine
     cp -f "$PROJECT_ROOT/recovery/root/system/bin/unified-script.sh" "$ROOT_DIR/system/bin/unified-script.sh"
     chmod 0755 "$ROOT_DIR/system/bin/unified-script.sh"
@@ -146,7 +153,49 @@ if p.returncode != 0:
         }
     fi
 
-    # 5. Patch prop.default to unified multi-target configuration
+    # 5. Patch UI splash and strings to AERA Recovery
+    python3 -c '
+import os, re, sys
+
+root_dir = sys.argv[1]
+
+# Splash screens
+for s in [
+    os.path.join(root_dir, "twres/splash.xml"),
+    os.path.join(root_dir, "twres/themes/sed/splash.xml"),
+    os.path.join(root_dir, "twres/themes/sed/splash_orig.xml")
+]:
+    if os.path.exists(s):
+        with open(s, "r", errors="ignore") as f:
+            c = f.read()
+        c = re.sub(r"<text>OrangeFox</text>", "<text>AERA</text>", c)
+        c = re.sub(r"OrangeFox Splash", "AERA Recovery Splash", c)
+        c = re.sub(r"OrangeFox Team", "AERA Team", c)
+        with open(s, "w") as f:
+            f.write(c)
+
+# Language strings
+en_xml = os.path.join(root_dir, "twres/languages/en.xml")
+if os.path.exists(en_xml):
+    with open(en_xml, "r", errors="ignore") as f:
+        c = f.read()
+    c = c.replace("OrangeFox Recovery", "AERA Recovery")
+    c = c.replace("OrangeFox", "AERA")
+    c = c.replace("orangefox.download", "github.com/AERA-Recovery")
+    with open(en_xml, "w") as f:
+        f.write(c)
+
+# Credits and changelog
+for fpath, text in [
+    (os.path.join(root_dir, "twres/credits.txt"), "AERA Recovery Project\nClyra Unified Edition (ruan & dizi)\nPowered by Clyra-Flip 6.6 & Clyra-Vendor\nhttps://github.com/AERA-Recovery\n"),
+    (os.path.join(root_dir, "twres/changelog.txt"), "AERA Recovery v1.0 Clyra Unified Changelog\n- Native dual-device assert support for ruan & dizi\n- Integrated Clyra-Flip Linux 6.6.162 & Clyra-Vendor pure 64-bit specs\n- Added runtime set-device switcher\n- Android 16 (API 36) baseline\n")
+]:
+    os.makedirs(os.path.dirname(fpath), exist_ok=True)
+    with open(fpath, "w") as f:
+        f.write(text)
+' "$ROOT_DIR"
+
+    # 6. Patch prop.default to unified multi-target configuration
     python3 -c '
 import sys, re
 
@@ -162,6 +211,17 @@ content = re.sub(r"ro\.product\.vendor\.device=garnet", "ro.product.vendor.devic
 content = re.sub(r"ro\.product\.odm\.device=garnet", "ro.product.odm.device=ruan", content)
 content = re.sub(r"ro\.product\.product\.device=garnet", "ro.product.product.device=ruan", content)
 content = re.sub(r"ro\.product\.system_ext\.device=garnet", "ro.product.system_ext.device=ruan", content)
+
+# AERA Branding in prop.default
+content = re.sub(r"ro\.build\.display\.id=.*", "ro.build.display.id=AERA Recovery v1.0 (Clyra Unified)", content)
+content = re.sub(r"ro\.build\.description=.*", "ro.build.description=AERA Recovery Project v1.0 Clyra (ruan & dizi)", content)
+content = re.sub(r"ro\.build\.flavor=.*", "ro.build.flavor=aera_clyra-userdebug", content)
+content = re.sub(r"ro\.product\.name=.*", "ro.product.name=aera_clyra", content)
+content = re.sub(r"ro\.product\.system\.name=.*", "ro.product.system.name=aera_clyra", content)
+content = re.sub(r"ro\.product\.vendor\.name=.*", "ro.product.vendor.name=aera_clyra", content)
+content = re.sub(r"ro\.product\.odm\.name=.*", "ro.product.odm.name=aera_clyra", content)
+content = re.sub(r"ro\.product\.product\.name=.*", "ro.product.product.name=aera_clyra", content)
+content = re.sub(r"ro\.product\.system_ext\.name=.*", "ro.product.system_ext.name=aera_clyra", content)
 
 # Multi-device assert targets
 if "ro.twrp.target.devices=" in content:
@@ -179,15 +239,15 @@ with open(prop_path, "w") as f:
 ' "$ROOT_DIR/prop.default"
 
     # Step D: Pack CPIO Ramdisk
-    echo "[4/6] Creating new CPIO ramdisk archive..."
+    echo "[4/7] Creating new CPIO ramdisk archive..."
     python3 "$TOOLS_DIR/pack_cpio.py" "$ROOT_DIR" "$STAGE_DIR/ramdisk.cpio"
 
     # Step E: Compress with native LZ4 Legacy
-    echo "[5/6] Compressing CPIO archive with native LZ4 legacy engine..."
+    echo "[5/7] Compressing CPIO archive with native LZ4 legacy engine..."
     "$TOOLS_DIR/lz4_legacy" "$STAGE_DIR/ramdisk.cpio" "$STAGE_DIR/ramdisk.lz4"
 
     # Step F: Assemble Android Boot Image v4
-    echo "[6/6] Generating Android Boot Image Header Version 4..."
+    echo "[6/7] Generating Android Boot Image Header Version 4..."
     local OUT_PATH="$OUTPUT_DIR/$OUT_IMG_NAME"
     python3 "$MKBOOTIMG" \
         --header_version 4 \
@@ -200,14 +260,31 @@ with open(prop_path, "w") as f:
 
     local IMG_SZ
     IMG_SZ=$(stat -c%s "$OUT_PATH")
-    echo "[SUCCESS] Generated: $OUT_PATH ($IMG_SZ bytes / $(awk "BEGIN {printf \"%.2f\", $IMG_SZ/1048576}") MiB)"
+    echo "[SUCCESS] Generated Recovery Image: $OUT_PATH ($IMG_SZ bytes / $(awk "BEGIN {printf \"%.2f\", $IMG_SZ/1048576}") MiB)"
+
+    # Step G: Package Flashable Recovery Zip
+    echo "[7/7] Packaging AERA Recovery Flashable Zip..."
+    mkdir -p "$ZIP_STAGE/META-INF/com/google/android"
+    cp -f "$PROJECT_ROOT/local-build/installer/META-INF/com/google/android/update-binary" "$ZIP_STAGE/META-INF/com/google/android/update-binary"
+    cp -f "$PROJECT_ROOT/local-build/installer/META-INF/com/google/android/updater-script" "$ZIP_STAGE/META-INF/com/google/android/updater-script"
+    chmod 0755 "$ZIP_STAGE/META-INF/com/google/android/update-binary"
+    cp -f "$OUT_PATH" "$ZIP_STAGE/recovery.img"
+
+    (
+        cd "$ZIP_STAGE"
+        zip -r9 "$OUTPUT_DIR/$OUT_ZIP_NAME" . >/dev/null
+    )
+    local ZIP_SZ
+    ZIP_SZ=$(stat -c%s "$OUTPUT_DIR/$OUT_ZIP_NAME")
+    echo "[SUCCESS] Generated Flashable Zip: $OUTPUT_DIR/$OUT_ZIP_NAME ($ZIP_SZ bytes / $(awk "BEGIN {printf \"%.2f\", $ZIP_SZ/1048576}") MiB)"
 }
 
 TARGET="${1:-all}"
 case "$TARGET" in
     r12)
         build_target "r12" "$IMG_R12_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R12.img"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-Latest.img"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
         ;;
     r11)
         build_target "r11" "$IMG_R11_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R11.3.img"
@@ -215,7 +292,8 @@ case "$TARGET" in
     all)
         build_target "r12" "$IMG_R12_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R12.img"
         build_target "r11" "$IMG_R11_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R11.3.img"
-        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-Latest.img"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
+        cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
         ;;
     *)
         echo "Usage: $0 [r12|r11|all]"
@@ -228,12 +306,25 @@ echo ""
 echo "[CHECKSUMS] Generating SHA256 checksums for all release artifacts..."
 (
     cd "$OUTPUT_DIR"
-    sha256sum AERA-Recovery-*.img > SHA256SUMS.txt
+    sha256sum AERA-Recovery-* > SHA256SUMS.txt
 )
 cat "$OUTPUT_DIR/SHA256SUMS.txt"
+
+# Step H: Copy directly to user Downloads folder
+echo ""
+echo "[DEPLOY] Copying AERA Recovery flashable packages to Downloads folder ($DOWNLOADS_DIR)..."
+mkdir -p "$DOWNLOADS_DIR"
+cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip" "$DOWNLOADS_DIR/"
+cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$DOWNLOADS_DIR/"
+cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$DOWNLOADS_DIR/"
+cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip" "$DOWNLOADS_DIR/"
+cp -f "$OUTPUT_DIR/SHA256SUMS.txt" "$DOWNLOADS_DIR/AERA-Recovery-SHA256SUMS.txt"
+
+echo "[DEPLOY] Downloads storage contents:"
+ls -lh "$DOWNLOADS_DIR"/AERA-Recovery-*
 
 echo ""
 echo "================================================================================"
 echo "    AERA RECOVERY CLYRA — BUILD COMPLETE WITH ZERO ERRORS                      "
-echo "    Artifacts stored in: $OUTPUT_DIR                                           "
+echo "    Flashable ZIP stored in: $DOWNLOADS_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
 echo "================================================================================"

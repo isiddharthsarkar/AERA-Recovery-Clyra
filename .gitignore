@@ -1,5 +1,7 @@
 # Build artifacts and work directories
 local-build/work/
+output/*.img
+output/*.zip
 *.tmp
 *.log
 .DS_Store

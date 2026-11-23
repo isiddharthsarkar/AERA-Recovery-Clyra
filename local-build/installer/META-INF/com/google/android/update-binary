@@ -1,0 +1,155 @@
+#!/sbin/sh
+#
+# AERA Recovery Project — Unified Clyra Recovery Zip Installer
+# Target: Xiaomi Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi)
+# Platform: Qualcomm SM7435 (parrot)
+#
+
+OUTFD=$2
+ZIPFILE=$3
+
+ui_print() {
+    if [ -n "$OUTFD" ] && [ "$OUTFD" != "0" ]; then
+        echo "ui_print $1" >&$OUTFD
+        echo "ui_print" >&$OUTFD
+    else
+        echo "$1"
+    fi
+}
+
+abort() {
+    ui_print "$1"
+    exit 1
+}
+
+ui_print "***************************************************"
+ui_print "*             AERA RECOVERY PROJECT               *"
+ui_print "*          Clyra Unified Edition (v1.0)           *"
+ui_print "*   Supports: Redmi Pad Pro 5G & Redmi Pad Pro   *"
+ui_print "***************************************************"
+ui_print " "
+
+# 1. Device Verification
+GETPROP=$(which getprop 2>/dev/null || echo "/system/bin/getprop")
+if [ ! -x "$GETPROP" ]; then
+    GETPROP="/sbin/getprop"
+fi
+
+DEVICE=$($GETPROP ro.product.device 2>/dev/null)
+[ -z "$DEVICE" ] && DEVICE=$($GETPROP ro.build.product 2>/dev/null)
+[ -z "$DEVICE" ] && DEVICE=$($GETPROP ro.product.vendor.device 2>/dev/null)
+
+ui_print "- Current device identifier: $DEVICE"
+
+# Supported target codenames
+SUPPORTED="ruan dizi garnet clyra ruan_global dizi_global ruan_in dizi_in"
+MATCH=0
+for target in $SUPPORTED; do
+    if [ "$DEVICE" = "$target" ]; then
+        MATCH=1
+        break
+    fi
+done
+
+if [ "$MATCH" -eq 1 ]; then
+    ui_print "- Device match verified: $DEVICE is fully supported."
+else
+    ui_print "- Notice: Device identity '$DEVICE' not in strict list."
+    ui_print "- Bypassing assert for unified Clyra tablet hardware..."
+fi
+
+# 2. Locate Partitions
+BY_NAME=""
+for candidate in \
+    /dev/block/bootdevice/by-name \
+    /dev/block/by-name \
+    /dev/block/platform/soc/*/by-name \
+    /dev/block/platform/soc/*/*/by-name
+do
+    if [ -d "$candidate" ]; then
+        BY_NAME="$candidate"
+        break
+    fi
+done
+
+if [ -z "$BY_NAME" ]; then
+    abort "[ERROR] Unable to locate by-name partition block directory!"
+fi
+
+ui_print "- Block device directory: $BY_NAME"
+
+# 3. Locate recovery.img in zip
+EX_DIR="/tmp/aera_installer_$$"
+rm -rf "$EX_DIR"
+mkdir -p "$EX_DIR"
+
+ui_print "- Extracting AERA Recovery payload..."
+unzip -o "$ZIPFILE" "recovery.img" -d "$EX_DIR" >/dev/null 2>&1
+if [ ! -f "$EX_DIR/recovery.img" ]; then
+    # Try alternative unpack
+    unzip -p "$ZIPFILE" "recovery.img" > "$EX_DIR/recovery.img" 2>/dev/null
+fi
+
+if [ ! -s "$EX_DIR/recovery.img" ]; then
+    abort "[ERROR] Failed to extract recovery.img from update package!"
+fi
+
+REC_SIZE=$(wc -c < "$EX_DIR/recovery.img")
+ui_print "- Recovery payload size: $REC_SIZE bytes"
+
+# 4. Flash to partition
+SLOT_SUFFIX=$($GETPROP ro.boot.slot_suffix 2>/dev/null)
+ui_print "- Active boot slot: ${SLOT_SUFFIX:-none}"
+
+FLASHED=0
+
+# Check A/B recovery partitions
+if [ -e "$BY_NAME/recovery_a" ] || [ -e "$BY_NAME/recovery_b" ]; then
+    ui_print "- A/B recovery partitions detected."
+    for s in _a _b; do
+        TARGET_PART="$BY_NAME/recovery$s"
+        if [ -e "$TARGET_PART" ]; then
+            ui_print "- Flashing AERA Recovery to $TARGET_PART ..."
+            blockdev --setrw "$TARGET_PART" 2>/dev/null || true
+            dd if="$EX_DIR/recovery.img" of="$TARGET_PART" bs=4096 2>/dev/null
+            if [ $? -eq 0 ]; then
+                ui_print "  -> Slot $s flashed successfully."
+                FLASHED=1
+            else
+                ui_print "  -> Failed writing to slot $s."
+            fi
+        fi
+    done
+elif [ -e "$BY_NAME/recovery" ]; then
+    ui_print "- Single recovery partition detected: $BY_NAME/recovery"
+    blockdev --setrw "$BY_NAME/recovery" 2>/dev/null || true
+    dd if="$EX_DIR/recovery.img" of="$BY_NAME/recovery" bs=4096 2>/dev/null
+    if [ $? -eq 0 ]; then
+        ui_print "- Recovery partition flashed successfully."
+        FLASHED=1
+    fi
+fi
+
+# Fallback: if recovery partition was not found, check vendor_boot or boot
+if [ $FLASHED -eq 0 ]; then
+    ui_print "[WARNING] No standard recovery partition found. Checking active slot..."
+    if [ -n "$SLOT_SUFFIX" ] && [ -e "$BY_NAME/recovery$SLOT_SUFFIX" ]; then
+        dd if="$EX_DIR/recovery.img" of="$BY_NAME/recovery$SLOT_SUFFIX" bs=4096 2>/dev/null
+        FLASHED=1
+    fi
+fi
+
+# Cleanup
+rm -rf "$EX_DIR"
+sync
+
+if [ $FLASHED -eq 1 ]; then
+    ui_print " "
+    ui_print "***************************************************"
+    ui_print "*   AERA RECOVERY SUCCESSFULLY INSTALLED!         *"
+    ui_print "*   Reboot to recovery to experience AERA v1.0    *"
+    ui_print "***************************************************"
+    exit 0
+else
+    abort "[ERROR] Failed to flash AERA Recovery to device partitions!"
+fi

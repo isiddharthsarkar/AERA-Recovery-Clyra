@@ -1,3 +1,7 @@
-231a14fce4712589200de4ecbedb6474f334fc6e2119e6fcadc518a1cc64716f  AERA-Recovery-v1.0-Clyra-Unified-Latest.img
-0af2bfc2230ab5500b5c26c3b6b4418ae7286a4c69d991532986a651fc121fc1  AERA-Recovery-v1.0-Clyra-Unified-R11.3.img
-231a14fce4712589200de4ecbedb6474f334fc6e2119e6fcadc518a1cc64716f  AERA-Recovery-v1.0-Clyra-Unified-R12.img
+a97bf20856d301aa892b0c1dadaba2a3eb267553f2adaed859cf245c936b9ed1  AERA-Recovery-v1.0-Clyra-Unified-Latest.img
+c95d4c6dcb2022cd8e849c096d9986245dd8a3d37ca397a4479805d7afa299ae  AERA-Recovery-v1.0-Clyra-Unified-R11.3.img
+5ef51dcfe28af102882463c99d7f7c341bff4153660bf0361144172505ec353d  AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip
+a97bf20856d301aa892b0c1dadaba2a3eb267553f2adaed859cf245c936b9ed1  AERA-Recovery-v1.0-Clyra-Unified-R12.img
+f432cf2de47b174173360d78f2836df11a42ad3e288ce708f18b95c785d59268  AERA-Recovery-v1.0-Clyra-Unified-R12.zip
+a97bf20856d301aa892b0c1dadaba2a3eb267553f2adaed859cf245c936b9ed1  AERA-Recovery-v1.0-Clyra-Unified.img
+f432cf2de47b174173360d78f2836df11a42ad3e288ce708f18b95c785d59268  AERA-Recovery-v1.0-Clyra-Unified.zip
