@@ -144,10 +144,10 @@ All recovery images and flashable zip installers are compiled locally, verified 
 
 ### SHA256 Verification Checksums
 ```text
-f432cf2de47b174173360d78f2836df11a42ad3e288ce708f18b95c785d59268  AERA-Recovery-v1.0-Clyra-Unified.zip
-a97bf20856d301aa892b0c1dadaba2a3eb267553f2adaed859cf245c936b9ed1  AERA-Recovery-v1.0-Clyra-Unified.img
-f432cf2de47b174173360d78f2836df11a42ad3e288ce708f18b95c785d59268  AERA-Recovery-v1.0-Clyra-Unified-R12.zip
-a97bf20856d301aa892b0c1dadaba2a3eb267553f2adaed859cf245c936b9ed1  AERA-Recovery-v1.0-Clyra-Unified-R12.img
+ad4caeae6b50a6854c2a15b2048b211776ea74188ae1f193cd9050bb60b9375a  AERA-Recovery-v1.0-Clyra-Unified.zip
+2b6a5173cf9fd8640b2c1fd00fb17b0b1c882d063570deca91448cea0aa0143a  AERA-Recovery-v1.0-Clyra-Unified.img
+ad4caeae6b50a6854c2a15b2048b211776ea74188ae1f193cd9050bb60b9375a  AERA-Recovery-v1.0-Clyra-Unified-R12.zip
+2b6a5173cf9fd8640b2c1fd00fb17b0b1c882d063570deca91448cea0aa0143a  AERA-Recovery-v1.0-Clyra-Unified-R12.img
 5ef51dcfe28af102882463c99d7f7c341bff4153660bf0361144172505ec353d  AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip
 c95d4c6dcb2022cd8e849c096d9986245dd8a3d37ca397a4479805d7afa299ae  AERA-Recovery-v1.0-Clyra-Unified-R11.3.img
 ```
@@ -205,6 +205,55 @@ set-device dizi
 ```
 
 The script updates all Android property namespaces (`ro.product.device`, `ro.build.product`, `ro.product.*.device`, `ro.product.model`, and fingerprints) in live memory via `resetprop` and persists the selection so the installer updater process immediately observes the expected identity.
+
+---
+
+## AERA Audio Bridge & Quad-Speaker Rotation Engine (PR #41)
+
+In alignment with upstream [AERA Recovery Pull Request #41](https://github.com/AERA-Recovery/android_bootable_recovery/pull/41) (*"aeraui: expose display rotation state to audio bridge"*), Clyra features a native, real-time quad-speaker stereo channel swapping engine.
+
+### Quad-Speaker Acoustic Geometry on Clyra:
+The Redmi Pad Pro 12.1" hardware features 4 independent speaker transducers:
+- **TL** (Top-Left) & **TR** (Top-Right)
+- **BL** (Bottom-Left) & **BR** (Bottom-Right)
+
+Driven by Qualcomm SM7435 WSA883x smart amplifiers and/or high-performance smart PAs.
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    AERA AUDIO BRIDGE ENGINE                 │
+├─────────────────────────────────────────────────────────────┤
+│   AERA UI Engine (`aeraui/core/engine.cpp` - PR #41)        │
+│   Writes active display rotation to `/tmp/aera-audio-rotation` │
+│                      (0°, 90°, 180°, 270°)                  │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│         `aera-audio-bridge` Native Rotation Daemon          │
+│   • Inotify / Polling watcher on /tmp/aera-audio-rotation   │
+│   • Dynamically swaps WSA883x SWR DAC ports & WSA_RXx INP0  │
+│   • Universal PCM stereo sample interleaving inversion      │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+            ┌──────────────────┴──────────────────┐
+            ▼                                     ▼
+   [ PORTRAIT (0° / 180°) ]             [ LANDSCAPE (90° / 270°) ]
+ • Left:  TL, BL (or TR, BR)          • Left:  BL, BR (or TL, TR)
+ • Right: TR, BR (or TL, BL)          • Right: TL, TR (or BL, BR)
+```
+
+### Command-Line Audio Bridge Controls:
+```bash
+# Prepare sound card 0 mixer and apply initial orientation
+aera-audio-bridge --prepare
+
+# Force immediate one-shot stereo channel synchronization
+aera-audio-bridge --sync-rotation
+
+# Launch background rotation daemon (automatically started by init.recovery.qcom.rc)
+aera-audio-bridge --daemon
+```
 
 ---
 

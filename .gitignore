@@ -1,5 +1,8 @@
 # Build artifacts and work directories
 local-build/work/
+local-build/tools/*.o
+local-build/tools/aera-audio-bridge
+local-build/tools/lz4_legacy
 output/*.img
 output/*.zip
 *.tmp

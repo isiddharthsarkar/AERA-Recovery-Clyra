@@ -1,0 +1,51 @@
+#!/system/bin/sh
+#
+# Copyright (C) 2026 AERA Recovery Project
+# Audio Bootstrap & Rotation Bridge Launcher for Clyra (ruan & dizi)
+#
+
+export PATH=/system/bin:/sbin:/vendor/bin
+
+# If audio backend is already initialized and sound card is present, sync rotation and exit
+if [ "$(getprop sys.aera.audio.ready)" = "1" ] && [ -e /dev/snd/controlC0 ]; then
+    /system/bin/aera-audio-bridge --sync-rotation
+    exit 0
+fi
+
+# Boot Hexagon ADSP if sound card node has not registered yet
+if [ ! -e /dev/snd/controlC0 ]; then
+    i=0
+    while [ ! -e /sys/kernel/boot_adsp/boot ] && [ $i -lt 30 ]; do
+        sleep 0.1
+        i=$((i+1))
+    done
+
+    if [ -e /sys/kernel/boot_adsp/boot ]; then
+        echo 1 > /sys/kernel/boot_adsp/boot 2>/dev/null
+    fi
+
+    # Wait for ALSA sound card node to register (up to 5 seconds)
+    i=0
+    while [ ! -e /dev/snd/controlC0 ] && [ $i -lt 50 ]; do
+        sleep 0.1
+        i=$((i+1))
+    done
+fi
+
+if [ ! -e /dev/snd/controlC0 ]; then
+    echo "AERA Audio [Clyra]: Sound card 0 not detected, skipping hardware mixer"
+    exit 1
+fi
+
+# Set sound device node permissions
+chmod 0660 /dev/snd/* 2>/dev/null
+chown system:audio /dev/snd/* 2>/dev/null
+
+# Prepare mixer routing and apply current rotation
+/system/bin/aera-audio-bridge --prepare
+
+# Launch background rotation daemon to listen to /tmp/aera-audio-rotation
+/system/bin/aera-audio-bridge --daemon &
+
+setprop sys.aera.audio.ready 1
+exit 0

@@ -40,6 +40,17 @@ if [ ! -x "$TOOLS_DIR/lz4_legacy" ]; then
     clang -O3 "$TOOLS_DIR/lz4_legacy.c" -o "$TOOLS_DIR/lz4_legacy"
 fi
 
+# Step 2: Ensure native AERA audio rotation bridge tool is compiled
+if [ ! -x "$TOOLS_DIR/aera-audio-bridge" ] || [ "$PROJECT_ROOT/audio/aera_audio_bridge.cpp" -nt "$TOOLS_DIR/aera-audio-bridge" ]; then
+    echo "[BUILD] Compiling native AERA Audio Bridge & Quad-Speaker Rotation Engine with clang++..."
+    clang -O2 -c -I "$PROJECT_ROOT/audio/tinyalsa/include" -I "$PROJECT_ROOT/audio/tinyalsa/src" "$PROJECT_ROOT/audio/tinyalsa/src/mixer.c" -o "$TOOLS_DIR/mixer.o"
+    clang -O2 -c -I "$PROJECT_ROOT/audio/tinyalsa/include" -I "$PROJECT_ROOT/audio/tinyalsa/src" "$PROJECT_ROOT/audio/tinyalsa/src/mixer_hw.c" -o "$TOOLS_DIR/mixer_hw.o"
+    clang -O2 -c -I "$PROJECT_ROOT/audio/tinyalsa/include" -I "$PROJECT_ROOT/audio/tinyalsa/src" "$PROJECT_ROOT/audio/tinyalsa/src/pcm.c" -o "$TOOLS_DIR/pcm.o"
+    clang -O2 -c -I "$PROJECT_ROOT/audio/tinyalsa/include" -I "$PROJECT_ROOT/audio/tinyalsa/src" "$PROJECT_ROOT/audio/tinyalsa/src/pcm_hw.c" -o "$TOOLS_DIR/pcm_hw.o"
+    clang++ -std=c++17 -O2 -c -I "$PROJECT_ROOT/audio/tinyalsa/include" "$PROJECT_ROOT/audio/aera_audio_bridge.cpp" -o "$TOOLS_DIR/aera_audio_bridge.o"
+    clang++ "$TOOLS_DIR/aera_audio_bridge.o" "$TOOLS_DIR/mixer.o" "$TOOLS_DIR/mixer_hw.o" "$TOOLS_DIR/pcm.o" "$TOOLS_DIR/pcm_hw.o" -o "$TOOLS_DIR/aera-audio-bridge"
+fi
+
 build_target() {
     local TARGET_NAME="$1"
     local SRC_IMG="$2"
@@ -140,16 +151,35 @@ if p.returncode != 0:
     cp -f "$PROJECT_ROOT/recovery/root/system/bin/set-device" "$ROOT_DIR/system/bin/set-device"
     chmod 0755 "$ROOT_DIR/system/bin/set-device"
 
-    # 3. Update recovery fstab and twrp.flags
+    # 3. Install AERA Audio Bridge & Quad-Speaker Rotation Engine (PR #41)
+    cp -f "$TOOLS_DIR/aera-audio-bridge" "$ROOT_DIR/system/bin/aera-audio-bridge"
+    chmod 0755 "$ROOT_DIR/system/bin/aera-audio-bridge"
+    cp -f "$PROJECT_ROOT/recovery/root/system/bin/aera-audio-bootstrap" "$ROOT_DIR/system/bin/aera-audio-bootstrap"
+    chmod 0755 "$ROOT_DIR/system/bin/aera-audio-bootstrap"
+
+    # 4. Update recovery fstab and twrp.flags
     cp -f "$PROJECT_ROOT/recovery/root/system/etc/recovery.fstab" "$ROOT_DIR/system/etc/recovery.fstab"
     cp -f "$PROJECT_ROOT/recovery/root/system/etc/twrp.flags" "$ROOT_DIR/system/etc/twrp.flags"
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/recovery.fstab" "$ROOT_DIR/etc/recovery.fstab" 2>/dev/null || true
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/twrp.flags" "$ROOT_DIR/etc/twrp.flags" 2>/dev/null || true
 
-    # 4. Update init.recovery.qcom.rc
+    # 5. Update init.recovery.qcom.rc
     if [ -f "$ROOT_DIR/init.recovery.qcom.rc" ]; then
         grep -q "set-device" "$ROOT_DIR/init.recovery.qcom.rc" || {
             sed -i '/chmod 0777 \/system\/bin\/unified-script.sh/a \    chmod 0755 /system/bin/set-device' "$ROOT_DIR/init.recovery.qcom.rc"
+        }
+        grep -q "aera-audio-bootstrap" "$ROOT_DIR/init.recovery.qcom.rc" || {
+            sed -i '/chmod 0755 \/system\/bin\/set-device/a \    chmod 0755 /system/bin/aera-audio-bootstrap\n    chmod 0755 /system/bin/aera-audio-bridge\n    start aera-audio-bootstrap' "$ROOT_DIR/init.recovery.qcom.rc"
+            cat >> "$ROOT_DIR/init.recovery.qcom.rc" << 'EOF'
+
+service aera-audio-bootstrap /system/bin/aera-audio-bootstrap
+    class core
+    user root
+    group root audio
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+EOF
         }
     fi
 
@@ -283,6 +313,7 @@ TARGET="${1:-all}"
 case "$TARGET" in
     r12)
         build_target "r12" "$IMG_R12_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R12.img"
+        rm -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
         cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
         cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
         ;;
@@ -292,6 +323,7 @@ case "$TARGET" in
     all)
         build_target "r12" "$IMG_R12_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R12.img"
         build_target "r11" "$IMG_R11_SRC" "AERA-Recovery-v1.0-Clyra-Unified-R11.3.img"
+        rm -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
         cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.img" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img"
         cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip"
         ;;
@@ -314,11 +346,11 @@ cat "$OUTPUT_DIR/SHA256SUMS.txt"
 echo ""
 echo "[DEPLOY] Copying AERA Recovery flashable packages to Downloads folder ($DOWNLOADS_DIR)..."
 mkdir -p "$DOWNLOADS_DIR"
-cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip" "$DOWNLOADS_DIR/"
-cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$DOWNLOADS_DIR/"
-cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$DOWNLOADS_DIR/"
-cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip" "$DOWNLOADS_DIR/"
-cp -f "$OUTPUT_DIR/SHA256SUMS.txt" "$DOWNLOADS_DIR/AERA-Recovery-SHA256SUMS.txt"
+[ -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip" ] && cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.zip" "$DOWNLOADS_DIR/"
+[ -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" ] && cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified.img" "$DOWNLOADS_DIR/"
+[ -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" ] && cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R12.zip" "$DOWNLOADS_DIR/"
+[ -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip" ] && cp -f "$OUTPUT_DIR/AERA-Recovery-v1.0-Clyra-Unified-R11.3.zip" "$DOWNLOADS_DIR/"
+[ -f "$OUTPUT_DIR/SHA256SUMS.txt" ] && cp -f "$OUTPUT_DIR/SHA256SUMS.txt" "$DOWNLOADS_DIR/AERA-Recovery-SHA256SUMS.txt"
 
 echo "[DEPLOY] Downloads storage contents:"
 ls -lh "$DOWNLOADS_DIR"/AERA-Recovery-*

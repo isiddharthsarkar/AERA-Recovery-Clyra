@@ -47,11 +47,13 @@ print(f"  LZ4 Legacy Magic: {rd_magic.hex()} (Verified: 0x184c2102)")
 print("  [PASS] LZ4 legacy stream signature valid.")
 
 # Test 3: Unpack & Inspect Essential AERA Recovery Binaries
-print("\n[QA 3/5] Inspecting Patched Ramdisk Filesystem...")
+print("\n[QA 3/6] Inspecting Patched Ramdisk Filesystem...")
 stage_dir = "/data/user/0/ai.antigem/files/home/AERA-Recovery-Clyra/local-build/work/r12/root"
 essential_files = [
     "system/bin/unified-script.sh",
     "system/bin/set-device",
+    "system/bin/aera-audio-bridge",
+    "system/bin/aera-audio-bootstrap",
     "system/bin/resetprop",
     "system/etc/recovery.fstab",
     "system/etc/twrp.flags",
@@ -65,7 +67,7 @@ for ef in essential_files:
 print("  [PASS] All essential AERA binaries, scripts, and fstabs present.")
 
 # Test 4: Verify prop.default Sanitization
-print("\n[QA 4/5] Verifying prop.default Multi-Target Configuration...")
+print("\n[QA 4/6] Verifying prop.default Multi-Target Configuration...")
 prop_path = os.path.join(stage_dir, "prop.default")
 with open(prop_path, "r", errors="ignore") as f:
     props = f.read()
@@ -78,7 +80,7 @@ print("  Default fallback identity: ruan")
 print("  [PASS] prop.default successfully cleansed of garnet and single-dizi locks.")
 
 # Test 5: Dynamic Assert Simulation Engine
-print("\n[QA 5/5] Simulating Multi-Device Assert Matrix (RUAN vs DIZI)...")
+print("\n[QA 5/6] Simulating Multi-Device Assert Matrix (RUAN vs DIZI)...")
 
 def simulate_device_detection(mock_props, mock_cmdline=""):
     # Simulate detect_device logic
@@ -121,6 +123,29 @@ for pkg in ["ruan", "dizi", "ruan_global", "dizi_global"]:
     print(f"    TWRP Multi-Target Assert for '{pkg}' -> {'PASS' if allowed else 'FAIL'}")
     assert allowed
 
+# Test 6: Verify Audio Rotation Bridge & Marker Polling (PR #41)
+print("\n[QA 6/6] Validating Audio Rotation Bridge & /tmp/aera-audio-rotation Protocol (PR #41)...")
+audio_bin = os.path.join(stage_dir, "system/bin/aera-audio-bridge")
+assert os.path.exists(audio_bin), f"aera-audio-bridge binary missing at {audio_bin}"
+assert os.access(audio_bin, os.X_OK), f"aera-audio-bridge is not executable: {audio_bin}"
+
+# Simulate aeraui (PR #41) display rotation states: 0 (Portrait), 90 (CPU Landscape), 270 (GPU Landscape), 180 (Inverted)
+tmp_dir = os.environ.get("TMPDIR", "/data/user/0/ai.antigem/files/usr/tmp")
+os.makedirs(tmp_dir, exist_ok=True)
+rotation_file = os.path.join(tmp_dir, "aera-audio-rotation")
+
+for angle in [0, 90, 180, 270]:
+    with open(rotation_file, "w") as f:
+        f.write(f"{angle}\n")
+    res = subprocess.run([audio_bin, "--sync-rotation"], capture_output=True, text=True)
+    assert res.returncode == 0, f"aera-audio-bridge failed for angle {angle}: {res.stderr}"
+    print(f"  Rotation state {angle}° marker successfully processed by audio bridge.")
+
+if os.path.exists(rotation_file):
+    os.remove(rotation_file)
+
+print("  [PASS] AERA Audio Bridge & display rotation integration fully validated.")
+
 print("\n" + "=" * 80)
-print("  ALL 5 QA & ASSERT VALIDATION TESTS PASSED WITH 100% SUCCESS!")
+print("  ALL 6 QA, ASSERT & AUDIO VALIDATION TESTS PASSED WITH 100% SUCCESS!")
 print("=" * 80)

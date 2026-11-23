@@ -39,3 +39,17 @@ on property:twrp.modules.loaded=true
     # Load ADSP firmware for PMIC/Audio
     wait /sys/kernel/boot_adsp/boot 2
     write /sys/kernel/boot_adsp/boot 1
+
+    # Launch AERA Audio Bootstrap & Quad-Speaker Rotation Engine
+    chmod 0755 /system/bin/aera-audio-bootstrap
+    chmod 0755 /system/bin/aera-audio-bridge
+    start aera-audio-bootstrap
+
+service aera-audio-bootstrap /system/bin/aera-audio-bootstrap
+    class core
+    user root
+    group root audio
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
