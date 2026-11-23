@@ -170,27 +170,23 @@ if p.returncode != 0:
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/recovery.fstab" "$ROOT_DIR/etc/recovery.fstab" 2>/dev/null || true
     [ -d "$ROOT_DIR/etc" ] && cp -f "$PROJECT_ROOT/recovery/root/system/etc/twrp.flags" "$ROOT_DIR/etc/twrp.flags" 2>/dev/null || true
 
-    # 6. Synchronize init.recovery.qcom.rc and init.recovery.touch.rc from AERA Recovery Tree
+    # 6. Synchronize init.recovery.qcom.rc from AERA Recovery Tree
     cp -f "$PROJECT_ROOT/recovery/root/init.recovery.qcom.rc" "$ROOT_DIR/init.recovery.qcom.rc"
     chmod 0644 "$ROOT_DIR/init.recovery.qcom.rc"
-    if [ -f "$PROJECT_ROOT/recovery/root/init.recovery.touch.rc" ]; then
-        cp -f "$PROJECT_ROOT/recovery/root/init.recovery.touch.rc" "$ROOT_DIR/init.recovery.touch.rc"
-        chmod 0644 "$ROOT_DIR/init.recovery.touch.rc"
-    fi
+    rm -f "$ROOT_DIR/init.recovery.touch.rc" 2>/dev/null || true
 
-    # 7. Synchronize vendor hardware tree & touchscreen firmwares from KSN recovery tree
-    if [ -d "$PROJECT_ROOT/recovery/root/vendor" ]; then
-        mkdir -p "$ROOT_DIR/vendor"
-        cp -rf "$PROJECT_ROOT/recovery/root/vendor/"* "$ROOT_DIR/vendor/" 2>/dev/null || true
+    # 7. Synchronize vendor touch & audio firmwares
+    if [ -d "$PROJECT_ROOT/recovery/root/vendor/firmware" ]; then
+        mkdir -p "$ROOT_DIR/vendor/firmware"
+        cp -rf "$PROJECT_ROOT/recovery/root/vendor/firmware/"* "$ROOT_DIR/vendor/firmware/" 2>/dev/null || true
     fi
-    if [ -d "$PROJECT_ROOT/recovery/root/system/lib64" ]; then
-        mkdir -p "$ROOT_DIR/system/lib64"
-        cp -rf "$PROJECT_ROOT/recovery/root/system/lib64/"* "$ROOT_DIR/system/lib64/" 2>/dev/null || true
-    fi
-    if [ -d "$PROJECT_ROOT/recovery/root/system/etc/vintf" ]; then
-        mkdir -p "$ROOT_DIR/system/etc/vintf"
-        cp -rf "$PROJECT_ROOT/recovery/root/system/etc/vintf" "$ROOT_DIR/system/etc/" 2>/dev/null || true
-    fi
+    # Purge any conflicting duplicate vendor rc files or binaries
+    rm -rf "$ROOT_DIR/vendor/bin" 2>/dev/null || true
+    rm -f "$ROOT_DIR/vendor/etc/init/android.hardware.boot@1.2-service.rc" 2>/dev/null || true
+    rm -f "$ROOT_DIR/vendor/etc/init/android.hardware.health@2.1-service.rc" 2>/dev/null || true
+    rm -f "$ROOT_DIR/vendor/etc/init/android.hardware.gatekeeper@1.0-service-qti.rc" 2>/dev/null || true
+    rm -f "$ROOT_DIR/vendor/etc/init/prepdecrypt.rc" 2>/dev/null || true
+    rm -f "$ROOT_DIR/vendor/etc/init/qseecomd.rc" 2>/dev/null || true
 
     # 8. Complete AERA Recovery Visual & UI Rebranding
     python3 -c '

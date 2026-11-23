@@ -72,16 +72,30 @@ essential_files = [
     "system/etc/twrp.flags",
     "prop.default",
     "init.recovery.qcom.rc",
-    "init.recovery.touch.rc",
-    "vendor/bin/init.kernel.post_boot-parrot.sh",
     "vendor/firmware/novatek_ts_fw_boe.bin",
     "vendor/firmware/novatek_ts_fw_csot.bin",
+    "vendor/firmware/fs1815.fsm",
     "twres/images/SVG/Logos/logo_o.svg"
 ]
 for ef in essential_files:
     full_path = os.path.join(stage_dir, ef)
     assert os.path.exists(full_path), f"Missing essential file in ramdisk: {ef}"
     print(f"  Verified file: {ef} ({os.path.getsize(full_path)} bytes)")
+
+# Verify absence of bootlooping/conflicting vendor HALs and rc files
+forbidden_files = [
+    "init.recovery.touch.rc",
+    "vendor/bin",
+    "vendor/etc/init/android.hardware.boot@1.2-service.rc",
+    "vendor/etc/init/android.hardware.health@2.1-service.rc",
+    "vendor/etc/init/android.hardware.gatekeeper@1.0-service-qti.rc",
+    "vendor/etc/init/qseecomd.rc",
+    "vendor/etc/init/prepdecrypt.rc"
+]
+for ff in forbidden_files:
+    fpath = os.path.join(stage_dir, ff)
+    assert not os.path.exists(fpath), f"Forbidden bootloop-inducing file still present: {ff}"
+    print(f"  Verified absence of conflicting file: {ff}")
 print("  [PASS] All essential AERA binaries, scripts, and fstabs present.")
 
 # Test 4: Verify prop.default Sanitization

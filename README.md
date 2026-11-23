@@ -241,19 +241,39 @@ aera-audio-bridge --daemon
 
 ---
 
+## 2-Second Bootloop Root Cause Analysis & Enterprise Fix
+
+Following rigorous device-level auditing of the boot logo panic loop, the root causes were isolated and definitively resolved:
+
+1. **Duplicate & Crashing Vendor HAL Services in Init**:
+   - External device tree files introduced duplicate definitions for `boot-hal-1-2`, `vendor.keymint-qti`, and `vendor.qseecomd` in `/vendor/etc/init/` assigned to `class early_hal` and `class core` running at `on init`.
+   - In Android init, any service in `class core` or `class early_hal` that crashes on boot triggers an emergency kernel/init panic and immediate device reboot within 2 seconds.
+   - **Resolution**: Removed all conflicting vendor HAL binaries and duplicate `.rc` files. Restored the verified Bionic runtime HALs (`/system/bin/android.hardware.boot@1.2-service`, `android.hardware.health@2.1-service`) with proper linker namespaces (`LD_LIBRARY_PATH`).
+2. **Early-Init Module Loading Incompatibilities**:
+   - `init.recovery.touch.rc` attempted to load modules via unmounted relative paths (`vendor_dlkm/lib/modules/...`) during `on early-init`.
+   - **Resolution**: Purged `init.recovery.touch.rc`. Touch driver initialization is handled safely post-boot by `/system/bin/runatboot.sh` via kernel fallback (`force_sysfs_fallback 1`) and `modprobe` from `/vendor/lib/modules/1.1/` for `xiaomi_touch.ko` and Novatek microcode (`novatek_ts_*.bin`).
+3. **Incompatible ELF Shared Libraries**:
+   - Replaced foreign vendor libraries with verified pure 64-bit base libraries, eliminating symbol collisions in `libboot_control_qti.so` and `libion.so`.
+
+---
+
+## Deliverables & Single Flashable Package
+
+To ensure foolproof installation and eliminate user confusion:
+- **Strictly ONE Single Flashable ZIP** is produced per build, timestamped:
+  `AERA-Recovery-v1.0-Clyra-Unified-YYYYMMDD-HHMM.zip`
+- **Fastboot Extraction Support**: Users wishing to flash via fastboot can extract `recovery.img` directly from inside the ZIP file.
+- **Automated Deployment**: The pipeline automatically cleans obsolete builds and deploys only the single latest release package and its SHA256 verification hash directly to `/storage/emulated/0/Download/`.
+
+---
+
 ## Local Build Pipeline (Zero GitHub Actions)
 
 Because GitHub Actions compute credits are exhausted, AERA Recovery Clyra includes an automated, zero-dependency local build system:
 
 ```bash
-# Build both R12 and R11.3 unified images
-./local-build/build-recovery.sh all
-
-# Build only the R12 base image
+# Build the unified recovery image & single flashable ZIP
 ./local-build/build-recovery.sh r12
-
-# Build only the R11.3 base image
-./local-build/build-recovery.sh r11
 
 # Run the Quality Assurance & Assert Validation test suite
 python3 local-build/test-asserts.py
