@@ -1,23 +1,8 @@
-#
-# Copyright (C) 2024-2026 The AERA Recovery Project
-# Clyra (ruan / dizi) system properties
-#
+# ADB
+ro.adb.secure=0
 
-# Battery Property
-ro.charger.enable_suspend=1
+# Keystore / Keymaster
+fbe.metadata.wrappedkey=true
 
-# USB & OTG
-persist.sys.isUsbOtgEnabled=true
-persist.sys.oem.otg_support=true
-
-# Display & Refresh Rate (Redmi Pad Pro 120Hz IPS LCD)
-ro.surface_flinger.has_wide_color_display=true
-ro.surface_flinger.has_HDR_display=true
-ro.surface_flinger.use_color_management=true
-vendor.display.enable_spr=1
-
-# Gatekeeper & Security
-vendor.gatekeeper.is_security_level_spu=0
-
-# FUSE Passthrough
+# FUSE passthrough
 persist.sys.fuse.passthrough.enable=true

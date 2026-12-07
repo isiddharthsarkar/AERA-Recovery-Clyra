@@ -1,28 +1,42 @@
 #
+# Copyright (C) 2023-2026 The Android Open Source Project
 # Copyright (C) 2024-2026 The AERA Recovery Project
 #
-# Clyra (ruan / dizi) device makefile
+# SPDX-License-Identifier: Apache-2.0
+#
+# Clyra (ruan / dizi) device makefile — real AERA Recovery device tree
 #
 
-# Dynamic Partitions
-PRODUCT_USE_DYNAMIC_PARTITIONS := true
+DEVICE_PATH := device/xiaomi/clyra
 
-# Pure 64-bit architecture
+# Base product configuration
+$(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 
-# Recovery tools & multi-device scripts
+# Virtual A/B OTA configuration
+$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression_with_xor.mk)
+
+# Emulated storage support
+$(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
+
+# Configure TWRP common.mk (AERA builds on TWRP/OrangeFX inherited recovery code)
+$(call inherit-product, vendor/twrp/config/common.mk)
+
+# Device-specific AERA configuration
+$(call inherit-product, $(DEVICE_PATH)/aera_clyra.mk)
+
+# Recovery tools & multi-device scripts (OrangeFox-inspired device-support ideas)
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/board-info.txt:$(TARGET_COPY_OUT_RECOVERY)/root/board-info.txt \
-    $(LOCAL_PATH)/recovery/root/bbx_applets.lst:$(TARGET_COPY_OUT_RECOVERY)/root/bbx_applets.lst \
-    $(LOCAL_PATH)/recovery/root/system/bin/runatboot.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/runatboot.sh \
-    $(LOCAL_PATH)/recovery/root/system/bin/pre_rom_flash.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/pre_rom_flash.sh \
     $(LOCAL_PATH)/recovery/root/system/bin/unified-script.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/unified-script.sh \
     $(LOCAL_PATH)/recovery/root/system/bin/set-device:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/set-device \
     $(LOCAL_PATH)/recovery/root/system/bin/aera-audio-bootstrap:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/aera-audio-bootstrap \
+    $(LOCAL_PATH)/recovery/root/system/bin/runatboot.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/runatboot.sh \
+    $(LOCAL_PATH)/recovery/root/system/bin/pre_rom_flash.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/pre_rom_flash.sh \
     $(LOCAL_PATH)/recovery/root/system/etc/recovery.fstab:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/recovery.fstab \
     $(LOCAL_PATH)/recovery/root/system/etc/twrp.flags:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/twrp.flags
 
-# Additional dependencies
 PRODUCT_PACKAGES += \
     aera-audio-bridge \
     libaera_tinyalsa \
@@ -30,3 +44,15 @@ PRODUCT_PACKAGES += \
     resetprop \
     toybox \
     sh
+
+# API level — Android 16 (API 36)
+PRODUCT_SHIPPING_API_LEVEL := 36
+PRODUCT_TARGET_VNDK_VERSION := 36
+BOARD_SHIPPING_API_LEVEL := 36
+SHIPPING_API_LEVEL := 36
+
+# Dynamic partitions
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+
+# Soong namespaces
+PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)

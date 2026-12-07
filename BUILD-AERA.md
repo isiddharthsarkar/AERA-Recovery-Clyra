@@ -1,0 +1,115 @@
+# Building Real AERA Recovery for Clyra (ruan & dizi)
+
+This document describes how to build **genuine AERA Recovery** (the real
+`android_bootable_recovery` core from https://github.com/AERA-Recovery) for the
+Clyra device tree (`device/xiaomi/clyra`) in this repo.
+
+## ⚠️ Important: this cannot be built on this phone
+
+Real AERA Recovery is an **AOSP-based build system**, not a standalone flashable-zip
+script like `local-build/`. It requires:
+
+- A full **AOSP source tree** (`android-16.0.0_r1` superproject) — ~100+ GB
+- `repo` tool, Java (JDK 17+), clang, ninja, and the full AOSP toolchain
+- ~100–200 GB of free disk space and a fast x86_64 Linux host
+
+**This phone (Termux) has none of these.** Do not attempt to run `mka` here.
+Build on a proper Linux workstation/server instead.
+
+## What is already in this repo
+
+The real AERA device tree has been added under `device/xiaomi/clyra`:
+
+| File | Purpose |
+|------|---------|
+| `BoardConfig.mk` | AERA `AERA_*` config namespace, SM7435/parrot, boot header v4, A/B, dynamic partitions, FBE crypto, multi-device assert targets |
+| `device.mk` | Product inheritance (`base.mk`, `core_64_bit_only`, `virtual_ab_ota`, `vendor/twrp/config/common.mk`, `aera_clyra.mk`) |
+| `aera_clyra.mk` | AERA UI/display settings for Redmi Pad Pro 12.1" 2560×1600 120Hz |
+| `twrp_clyra.mk` | Product definition (`PRODUCT_NAME := twrp_clyra`) |
+| `AndroidProducts.mk` | Product makefiles + lunch choices (`twrp_clyra-eng`, `twrp_clyra-userdebug`) |
+| `vendorsetup.sh` | AERA env vars (`AERA_BUILD_STATUS`, `AERA_TARGET_DEVICES`, etc.) |
+| `system.prop` / `vendor.prop` | Device properties |
+| `board-info.txt` | `require board=parrot|ruan|dizi|clyra` |
+| `Android.mk` / `Android.bp` | Soong/Blueprint module definitions |
+
+The recovery ramdisk files (kept from the Clyra tree, carrying the OrangeFox-inspired
+device-support ideas) live in `recovery/root/`:
+
+- `system/bin/unified-script.sh` — 6-layer dynamic device personality engine
+  (bootloader props, cmdline, devicetree, baseband, modem partition) that picks
+  `ruan` or `dizi` at runtime
+- `system/bin/set-device` — runtime identity switcher (`set-device ruan` /
+  `set-device dizi`) for forcing assert personality per-ROM
+- `system/bin/aera-audio-bootstrap` — AERA audio bridge (PR #41)
+- `system/etc/recovery.fstab`, `system/etc/twrp.flags`, `prop.default`
+- Vendor firmware for Novatek touch panels (BOE/CSOT)
+
+## Build steps (on a proper Linux build server)
+
+### 1. Initialize the AOSP + AERA source tree
+
+```bash
+mkdir aera-build && cd aera-build
+repo init -u https://github.com/AERA-Recovery/android_manifest.git -b aera-16.0 \
+          -m default.xml
+repo sync -c -j$(nproc) --force-sync --no-clone-bundle --optimized-fetch --prune
+```
+
+This syncs the AOSP superproject at `android-16.0.0_r1`.
+
+### 2. Overlay the AERA core and vendor trees
+
+```bash
+# AERA recovery core replaces AOSP bootable/recovery
+rm -rf bootable/recovery
+git clone https://github.com/AERA-Recovery/android_bootable_recovery.git \
+          -b aera-16.0 bootable/recovery
+
+# AERA vendor build integration
+git clone https://github.com/AERA-Recovery/android_vendor_recovery.git \
+          -b aera-16.0 vendor/aera
+
+# Clyra device tree (this repo)
+git clone <this-repo-url> device/xiaomi/clyra
+```
+
+### 3. Build
+
+```bash
+cd aera-build
+source build/envsetup.sh
+lunch twrp_clyra-eng
+mka adbd recoveryimage
+```
+
+Artifacts appear in `out/target/product/clyra/` as `recovery.img`.
+
+### 4. Flash
+
+```bash
+fastboot flash recovery out/target/product/clyra/recovery.img
+fastboot reboot recovery
+```
+
+## Device-support ideas preserved (from OrangeFox → AERA)
+
+The Clyra tree keeps these OrangeFox-inspired device-support features inside the
+real AERA structure:
+
+- **Multi-device personality** — `unified-script.sh` detects `ruan` (5G, cellular
+  baseband `qcom/mdm`) vs `dizi` (Wi-Fi, baseband `none`/`apq`) via bootloader
+  properties, kernel cmdline, devicetree model, baseband eval, and modem NVRAM
+  partition, then sets matching `ro.product.device`, `ro.build.product`, model,
+  and fingerprint.
+- **Runtime switcher** — `set-device ruan | set-device dizi` lets you force the
+  identity from a recovery terminal or `adb shell`, so ROM install asserts for
+  either device pass.
+- **Multi-device assert targets** — `ro.twrp.target.devices` /
+  `TARGET_OTA_ASSERT_DEVICE` includes `ruan,dizi,dizi_global,dizi_in,dizi_cn,
+  ruan_global,ruan_in,garnet,clyra`.
+
+## What stays as the OrangeFox-based local build
+
+`local-build/build-recovery.sh` remains unchanged. It builds a flashable zip by
+re-skinned OrangeFox source images. Use that only if you cannot set up the full
+AOSP build above; it is **not** genuine AERA Recovery core.

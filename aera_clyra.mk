@@ -1,29 +1,12 @@
 #
 # Copyright (C) 2024-2026 The AERA Recovery Project
 #
-# Device product definition for Clyra (ruan / dizi unified)
+# Clyra (ruan / dizi) AERA product configuration
 #
 
-# Inherit from official AERA configuration
-$(call inherit-product, $(SRC_TARGET_DIR)/product/generic.mk)
-
-# Inherit from device makefile
-$(call inherit-product, device/xiaomi/clyra/device.mk)
-
-PRODUCT_NAME := aera_clyra
-PRODUCT_DEVICE := clyra
-PRODUCT_BRAND := Redmi
-PRODUCT_MODEL := Redmi Pad Pro (Unified)
-PRODUCT_MANUFACTURER := Xiaomi
-
-PRODUCT_BUILD_PROP_OVERRIDES += \
-    PRODUCT_NAME=aera_clyra \
-    TARGET_DEVICE=clyra \
-    BUILD_FINGERPRINT=Redmi/ruan/ruan:16/BP2A.250305.002/OS3.0.306.0.WFSINXM:user/release-keys
-
-# AERA Recovery Project UI & Display Settings (Redmi Pad Pro 12.1" 2560x1600)
-AERA_MAINTAINER := Siddharth Sarkar & AERA Team
-AERA_UI2_ADAPTIVE_RESOLUTION := true
+# screen settings — Redmi Pad Pro 12.1" 2560x1600 120Hz
+AERA_MAINTAINER := AERA-Recovery Team
+AERA_UI_ADAPTIVE_RESOLUTION := true
 AERA_SCREEN_H := 2560
 AERA_STATUS_H := 100
 AERA_HIDE_NOTCH := 0
@@ -31,15 +14,19 @@ AERA_CLOCK_POS := 1
 AERA_ALLOW_DISABLE_NAVBAR := 0
 AERA_USE_GREEN_LED := 0
 
-# Partitions, Storage & Backup Configuration
+# other stuff
 AERA_QUICK_BACKUP_LIST := /boot;/data;
 AERA_ENABLE_LPTOOLS := 1
 AERA_NO_TREBLE_COMPATIBILITY_CHECK := 1
 AERA_DYNAMIC_FULL_SIZE := 9126805504
+
+# number of list options before scrollbar creation
 AERA_OPTIONS_LIST_NUM := 12
+
+# A/B with recovery partition
 AERA_AB_DEVICE_WITH_RECOVERY_PARTITION := 1
 
-# Filesystem & Data Format Management
+# ----- data format stuff -----
 AERA_UNBIND_SDCARD_F2FS := 1
 AERA_WIPE_METADATA_AFTER_DATAFORMAT := 1
 AERA_BIND_MOUNT_SDCARD_ON_FORMAT := 1
@@ -47,10 +34,23 @@ AERA_UNMOUNT_SDCARDS_BEFORE_REBOOT := 1
 AERA_LOOP_DEVICE_ERRORS_TO_LOG := 1
 AERA_USE_LZ4_COMPRESSION := 1
 AERA_ENABLE_ALL_PARTITION_TOOLS := 1
-AERA_ENABLE_FRP_WIPE := 1
-AERA_USE_DMCTL := 1
-AERA_FORCE_DATA_FORMAT_F2FS := 1
-AERA_FORCE_CASEFOLDING := 1
-AERA_DISABLE_ORS_AUTO_REBOOT := 1
+
+ifeq ($(FIXED_DECRYPT),false)
+    AERA_SKIP_FBE_DECRYPTION := 1
+endif
+
 AERA_USE_LOCKSCREEN_BUTTON := 1
+AERA_USE_DMCTL := 1
+AERA_FORCE_PREBUILT_KERNEL := 1
+AERA_USE_AIDL_BOOT_CONTROL := 1
+AERA_DISABLE_ORS_AUTO_REBOOT := 1
+AERA_FORCE_DATA_FORMAT_F2FS := 1
+AERA_ENABLE_FRP_WIPE := 1
+AERA_FORCE_CASEFOLDING := 1
+AERA_FLASHLIGHT_ENABLE := 1
+AERA_FL_PATH1 := /tmp/flashlight
+AERA_BLOCK_OPERATIONS_AFTER_ROM_FLASH := 1
 AERA_ENABLE_WLAN := 1
+
+# Only ship root-provider modules for the device's Android kernel version
+AERA_ROOT_MODULE_KERNELS := 6.6
