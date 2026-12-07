@@ -2,22 +2,26 @@
 # AERA Recovery Clyra — Unified recovery.fstab
 # Supports both ruan (5G/cellular) and dizi (Wi-Fi)
 #
+# NOTE: the recovery uses the first entry for a mount point. This device ships
+# erofs logical partitions (HyperOS 3 / Android 16), so erofs entries come
+# first; ext4 entries are kept as a fallback for ROMs that still use ext4.
+#
 
 # Dynamic Partitions
-system                  /system         ext4    ro,barrier=1,discard    wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
 system                  /system         erofs   ro                      wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
-system_ext              /system_ext     ext4    ro,barrier=1,discard    wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
+system                  /system         ext4    ro,barrier=1,discard    wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
 system_ext              /system_ext     erofs   ro                      wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
-product                 /product        ext4    ro,barrier=1,discard    wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
+system_ext              /system_ext     ext4    ro,barrier=1,discard    wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
 product                 /product        erofs   ro                      wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
-vendor                  /vendor         ext4    ro,barrier=1,discard    wait,slotselect,avb,logical,first_stage_mount
+product                 /product        ext4    ro,barrier=1,discard    wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
 vendor                  /vendor         erofs   ro                      wait,slotselect,avb,logical,first_stage_mount
-vendor_dlkm             /vendor_dlkm    ext4    ro,barrier=1,discard    wait,slotselect,avb,logical,first_stage_mount
+vendor                  /vendor         ext4    ro,barrier=1,discard    wait,slotselect,avb,logical,first_stage_mount
 vendor_dlkm             /vendor_dlkm    erofs   ro                      wait,slotselect,avb,logical,first_stage_mount
-odm                     /odm            ext4    ro,barrier=1,discard    wait,slotselect,avb,logical,first_stage_mount
+vendor_dlkm             /vendor_dlkm    ext4    ro,barrier=1,discard    wait,slotselect,avb,logical,first_stage_mount
 odm                     /odm            erofs   ro                      wait,slotselect,avb,logical,first_stage_mount
-mi_ext                  /mi_ext         ext4    ro,barrier=1,discard    wait,slotselect,avb=vbmeta,logical,first_stage_mount,nofail
+odm                     /odm            ext4    ro,barrier=1,discard    wait,slotselect,avb,logical,first_stage_mount
 mi_ext                  /mi_ext         erofs   ro                      wait,slotselect,avb=vbmeta,logical,first_stage_mount,nofail
+mi_ext                  /mi_ext         ext4    ro,barrier=1,discard    wait,slotselect,avb=vbmeta,logical,first_stage_mount,nofail
 
 # Userdata and Metadata
 /dev/block/bootdevice/by-name/metadata  /metadata       ext4    noatime,nosuid,nodev,discard wait,check,formattable,first_stage_mount

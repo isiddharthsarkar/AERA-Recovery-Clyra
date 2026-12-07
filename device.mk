@@ -20,32 +20,38 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression_wit
 # Emulated storage support
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 
-# Configure TWRP common.mk (AERA builds on TWRP/OrangeFX inherited recovery code)
+# Configure TWRP common.mk (AERA builds on TWRP/OrangeFox inherited recovery code)
 $(call inherit-product, vendor/twrp/config/common.mk)
 
 # Device-specific AERA configuration
 $(call inherit-product, $(DEVICE_PATH)/aera_clyra.mk)
 
-# Recovery tools & multi-device scripts (OrangeFox-inspired device-support ideas)
+# Recovery ramdisk files.
+# init.recovery.qcom.rc is imported by AERA's init via
+#   import /init.recovery.${ro.hardware}.rc
+# and defines the unified-script service (ruan/dizi personality engine).
+# prop.default is intentionally NOT copied: AERA base ships no prop.default and
+# the personality engine sets every identity property at runtime instead.
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/board-info.txt:$(TARGET_COPY_OUT_RECOVERY)/root/board-info.txt \
-    $(LOCAL_PATH)/recovery/root/system/bin/unified-script.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/unified-script.sh \
-    $(LOCAL_PATH)/recovery/root/system/bin/set-device:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/set-device \
-    $(LOCAL_PATH)/recovery/root/system/bin/aera-audio-bootstrap:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/aera-audio-bootstrap \
-    $(LOCAL_PATH)/recovery/root/system/bin/runatboot.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/runatboot.sh \
-    $(LOCAL_PATH)/recovery/root/system/bin/pre_rom_flash.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/pre_rom_flash.sh \
-    $(LOCAL_PATH)/recovery/root/system/etc/recovery.fstab:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/recovery.fstab \
-    $(LOCAL_PATH)/recovery/root/system/etc/twrp.flags:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/twrp.flags
+    $(DEVICE_PATH)/board-info.txt:$(TARGET_COPY_OUT_RECOVERY)/root/board-info.txt \
+    $(DEVICE_PATH)/recovery/root/init.recovery.qcom.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.qcom.rc \
+    $(DEVICE_PATH)/recovery/root/system/bin/unified-script.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/unified-script.sh \
+    $(DEVICE_PATH)/recovery/root/system/bin/set-device:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/set-device \
+    $(DEVICE_PATH)/recovery/root/system/bin/aera-audio-bootstrap:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/aera-audio-bootstrap \
+    $(DEVICE_PATH)/recovery/root/system/bin/runatboot.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/runatboot.sh \
+    $(DEVICE_PATH)/recovery/root/system/bin/pre_rom_flash.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/pre_rom_flash.sh \
+    $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/recovery.fstab \
+    $(DEVICE_PATH)/recovery/root/system/etc/twrp.flags:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/twrp.flags
 
 # Clyra-Flip kernel configs — staged by CI workflow into the kernel source tree
 # (see .github/workflows/build.yml). Configs live in prebuilt/kernel-configs/.
 KERNEL_CONFIG_FILES := \
-    $(LOCAL_PATH)/prebuilt/kernel-configs/parrot_GKI.config \
-    $(LOCAL_PATH)/prebuilt/kernel-configs/ruan_GKI.config \
-    $(LOCAL_PATH)/prebuilt/kernel-configs/ruan_android17.config \
-    $(LOCAL_PATH)/prebuilt/kernel-configs/dizi_GKI.config \
-    $(LOCAL_PATH)/prebuilt/kernel-configs/dizi_android17.config \
-    $(LOCAL_PATH)/prebuilt/kernel-configs/debugfs.config
+    $(DEVICE_PATH)/prebuilt/kernel-configs/parrot_GKI.config \
+    $(DEVICE_PATH)/prebuilt/kernel-configs/ruan_GKI.config \
+    $(DEVICE_PATH)/prebuilt/kernel-configs/ruan_android17.config \
+    $(DEVICE_PATH)/prebuilt/kernel-configs/dizi_GKI.config \
+    $(DEVICE_PATH)/prebuilt/kernel-configs/dizi_android17.config \
+    $(DEVICE_PATH)/prebuilt/kernel-configs/debugfs.config
 
 # Noble6 ruan sources (https://github.com/noble6/)
 # Device tree: device/xiaomi/ruan-6.6 (axion branch)

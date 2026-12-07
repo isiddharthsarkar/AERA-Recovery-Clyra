@@ -2,21 +2,77 @@
 # Copyright (C) 2024-2026 The AERA Recovery Project
 # Clyra (ruan / dizi) Qualcomm Recovery Init Script
 #
-
-import /init.recovery.qcom_decrypt.rc
+# Hardware reference: noble6 device_xiaomi_ruan-6.6 init.recovery.qcom.rc
+#   - USB controller is a600000.ssusb, taken from ro.boot.usbcontroller
+#   - ADSP firmware is booted only after /firmware is mounted
+#   - dizi needs a USB re-attach after the gadget comes up
+#
 
 on init
+    write /sys/class/backlight/panel0-backlight/brightness 200
+    setprop sys.usb.configfs 1
     start boot-hal-1-2
+
+on property:ro.boot.usbcontroller=*
+    setprop sys.usb.controller ${ro.boot.usbcontroller}
+    wait /sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode
+    write /sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode peripheral
+    wait /sys/class/udc/${ro.boot.usbcontroller} 1
 
 on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
     symlink /dev/block/bootdevice/by-name /dev/block/by-name
     write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
-    write /sys/class/backlight/panel0-backlight/brightness 200
 
-# Unified dynamic device personality service
+    # Mount firmware partition for modem/ADSP (absent on some dizi units is harmless)
+    mkdir /firmware
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro context=u:object_r:firmware_file:s0
+
+on property:dev.mnt.blk.firmware=*
+    # Boot ADSP for PMIC/audio once firmware is mounted
+    write /sys/kernel/boot_adsp/boot 1
+    wait /sys/class/power_supply/battery 2
+    start health-hal-2-1
+    start vibratorfeature-hal-service
+    chmod 0755 /system/bin/aera-audio-bootstrap
+    start aera-audio-bootstrap
+
+# dizi: the dwc3 controller can miss the cable attach after boot and stay
+# "not attached". Re-run the attach once the gadget is up; init has no sleep,
+# so wait on a path that never appears.
+on property:sys.usb.state=fastboot
+    write /sys/devices/platform/soc/a600000.ssusb/mode none
+    wait /dev/.dizi-usb-settle 2
+    write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
+
+on property:sys.usb.state=adb
+    write /sys/devices/platform/soc/a600000.ssusb/mode none
+    wait /dev/.dizi-usb-settle 2
+    write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
+
+# Unified dynamic device personality service (ruan / dizi)
 service unified-script /system/bin/unified-script.sh
+    class core
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+# AERA audio bootstrap (PR #41)
+service aera-audio-bootstrap /system/bin/aera-audio-bootstrap
+    class core
+    user root
+    group root audio
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+# Post-boot setup: busybox applets, touch modules (ruan & dizi share the
+# Novatek NT36532 driver; BOE and CSOT firmware both ship in the ramdisk)
+service runatboot /system/bin/runatboot.sh
+    class core
     user root
     group root
     disabled
@@ -26,31 +82,7 @@ service unified-script /system/bin/unified-script.sh
 on boot
     chmod 0755 /system/bin/unified-script.sh
     chmod 0755 /system/bin/set-device
+    chmod 0755 /system/bin/runatboot.sh
     start unified-script
+    start runatboot
     setprop sys.usb.config adb
-
-on property:twrp.modules.loaded=true
-    start touch_report
-
-    # Mount firmware partition for modem/ADSP
-    mkdir /firmware 0771 system system
-    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
-
-    # Load ADSP firmware for PMIC/Audio
-    wait /sys/kernel/boot_adsp/boot 2
-    write /sys/kernel/boot_adsp/boot 1
-    wait /sys/class/power_supply/battery 2
-    start health-hal-2-1
-    start vibratorfeature-hal-service
-    umount /firmware
-
-    # Launch AERA Audio Bootstrap (Non-blocking)
-    chmod 0755 /system/bin/aera-audio-bootstrap
-    start aera-audio-bootstrap
-
-service aera-audio-bootstrap /system/bin/aera-audio-bootstrap
-    user root
-    group root audio
-    disabled
-    oneshot
-    seclabel u:r:recovery:s0

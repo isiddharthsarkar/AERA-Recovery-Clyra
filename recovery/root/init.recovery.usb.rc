@@ -2,6 +2,14 @@
 # Copyright (C) 2024-2026 The AERA Recovery Project
 # Clyra USB Configuration
 #
+# LEGACY / NOT COPIED INTO THE IMAGE.
+# AERA's base recovery ships its own /init.recovery.usb.rc (configfs + legacy
+# android_usb handling driven by ro.recovery.usb.* properties). Copying this
+# file would overwrite it and break adb/sideload/MTP/fastboot. The USB
+# controller is configured from init.recovery.qcom.rc instead
+# (sys.usb.controller from ro.boot.usbcontroller, UDC a600000.ssusb).
+# Kept for reference only.
+#
 
 on boot
     write /sys/class/android_usb/android0/iManufacturer "Xiaomi"

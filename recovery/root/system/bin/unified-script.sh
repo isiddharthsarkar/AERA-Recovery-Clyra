@@ -51,7 +51,7 @@ detect_device() {
         ro.boot.product.device \
         ro.boot.product.vendor.device \
         ro.boot.device \
-        ro.boot.modem
+        ro.boot.project.name
     do
         prop_val=$(getprop "$prop_name" 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -d ' \r\n\t')
         case "$prop_val" in
@@ -68,35 +68,49 @@ detect_device() {
         esac
     done
 
-    # Method 2: Check Kernel Commandline
+    # Method 2: Check kernel commandline, key by key
     if [ -f /proc/cmdline ]; then
         cmdline=$(cat /proc/cmdline 2>/dev/null | tr '[:upper:]' '[:lower:]')
-        case "$cmdline" in
-            *androidboot.hwname=ruan*|*androidboot.device=ruan*|*androidboot.hardware.sku=ruan*|*ruan*)
-                log "Matched cmdline parameter -> ruan"
-                echo "ruan"
-                return
-                ;;
-            *androidboot.hwname=dizi*|*androidboot.device=dizi*|*androidboot.hardware.sku=dizi*|*dizi*)
-                log "Matched cmdline parameter -> dizi"
-                echo "dizi"
-                return
-                ;;
-        esac
-    fi
-
-    # Method 3: Devicetree model check
-    for dt_path in /sys/firmware/devicetree/base/model /proc/device-tree/model; do
-        if [ -f "$dt_path" ]; then
-            dt_model=$(cat "$dt_path" 2>/dev/null | tr '[:upper:]' '[:lower:]')
-            case "$dt_model" in
+        for key in \
+            androidboot.hwname \
+            androidboot.device \
+            androidboot.hardware.sku \
+            androidboot.product.device \
+            androidboot.qcom_device
+        do
+            val=$(echo "$cmdline" | tr ' ' '\n' | grep "^${key}=" | head -1 | cut -d= -f2-)
+            case "$val" in
                 *ruan*)
-                    log "Matched DT model -> ruan ($dt_model)"
+                    log "Matched cmdline $key -> ruan ($val)"
                     echo "ruan"
                     return
                     ;;
                 *dizi*)
-                    log "Matched DT model -> dizi ($dt_model)"
+                    log "Matched cmdline $key -> dizi ($val)"
+                    echo "dizi"
+                    return
+                    ;;
+            esac
+        done
+    fi
+
+    # Method 3: Devicetree model / compatible check
+    for dt_path in \
+        /sys/firmware/devicetree/base/model \
+        /proc/device-tree/model \
+        /sys/firmware/devicetree/base/compatible \
+        /proc/device-tree/compatible
+    do
+        if [ -f "$dt_path" ]; then
+            dt_model=$(tr '\0' '\n' < "$dt_path" 2>/dev/null | tr '[:upper:]' '[:lower:]')
+            case "$dt_model" in
+                *ruan*)
+                    log "Matched DT $dt_path -> ruan ($dt_model)"
+                    echo "ruan"
+                    return
+                    ;;
+                *dizi*)
+                    log "Matched DT $dt_path -> dizi ($dt_model)"
                     echo "dizi"
                     return
                     ;;
@@ -106,7 +120,7 @@ detect_device() {
 
     # Method 4: Cellular Modem / Baseband check
     # ruan has cellular 5G modem (qcom/mdm baseband); dizi is WiFi-only
-    baseband=$(getprop "ro.boot.baseband" 2>/dev/null | tr '[:upper:]' '[:lower:]')
+    baseband=$(getprop "ro.boot.baseband" 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -d ' \r\n')
     case "$baseband" in
         qcom|mdm|msm|sdx*)
             log "Cellular baseband active ($baseband) -> ruan"
@@ -120,10 +134,12 @@ detect_device() {
             ;;
     esac
 
-    # Method 5: Check cellular modem partition presence
-    if [ -b /dev/block/bootdevice/by-name/modemst1 ] || [ -b /dev/block/by-name/modemst1 ]; then
-        log "Cellular NVRAM partition detected -> ruan"
-        echo "ruan"
+    # Method 5: Cellular NVRAM partition check
+    # A missing modem NVRAM conclusively means WiFi-only (dizi). Its presence is
+    # NOT conclusive (the partition exists on the shared platform layout).
+    if [ ! -b /dev/block/bootdevice/by-name/modemst1 ] && [ ! -b /dev/block/by-name/modemst1 ]; then
+        log "No cellular NVRAM partition -> dizi"
+        echo "dizi"
         return
     fi
 
@@ -183,6 +199,17 @@ setmodels() {
     resetprop "ro.product.vendor.brand" "$brand"
 }
 
+setfingerprints() {
+    target_fp="$1"
+    resetprop "ro.build.fingerprint" "$target_fp"
+    resetprop "ro.system.build.fingerprint" "$target_fp"
+    resetprop "ro.vendor.build.fingerprint" "$target_fp"
+    resetprop "ro.odm.build.fingerprint" "$target_fp"
+    resetprop "ro.product.build.fingerprint" "$target_fp"
+    resetprop "ro.system_ext.build.fingerprint" "$target_fp"
+    resetprop "ro.bootimage.build.fingerprint" "$target_fp"
+}
+
 # 3. Execution
 DEVICE=$(detect_device)
 log "Target personality selected: $DEVICE"
@@ -206,13 +233,7 @@ fi
 setdevicespecs "$DEVICE"
 setproductnames "$PRODUCT_NAME"
 setmodels "$MODEL" "$MODEL"
-
-resetprop "ro.build.fingerprint" "$FINGERPRINT"
-resetprop "ro.system.build.fingerprint" "$FINGERPRINT"
-resetprop "ro.vendor.build.fingerprint" "$FINGERPRINT"
-resetprop "ro.odm.build.fingerprint" "$FINGERPRINT"
-resetprop "ro.product.build.fingerprint" "$FINGERPRINT"
-resetprop "ro.system_ext.build.fingerprint" "$FINGERPRINT"
+setfingerprints "$FINGERPRINT"
 
 # Hardware and platform properties
 resetprop "ro.product.board" "parrot"
