@@ -132,7 +132,10 @@ Files:
 
 The port:
 1. takes `recovery.img` from an AERA release ZIP of a donor device,
-2. swaps the donor kernel for the **Clyra-Flip ruan 6.6.192** kernel Image,
+2. keeps the donor's **ramdisk-only recovery layout** (AERA recovery on
+   Qualcomm A/B devices has no kernel in the recovery partition; the boot
+   kernel is flashed separately with the Clyra-Flip zip). Set
+   `PORT_WITH_KERNEL=1` to inject the Clyra-Flip Image instead,
 3. overlays the Clyra device fixes into the ramdisk
    (`init.recovery.qcom.rc`, `unified-script.sh`, `set-device`,
    `aera-audio-bootstrap`, `runatboot.sh`, `pre_rom_flash.sh`,
@@ -140,6 +143,9 @@ The port:
 4. repacks the boot image (header v4, same geometry as the donor) as
    **`AERA-R1.0-Clyra-Unified-recovery.img`** and verifies magic, header
    version and the 100 MiB partition limit.
+
+Install the result in two steps: flash the Clyra-Flip AnyKernel zip (boot
+kernel), then flash the ported recovery image to the recovery partition.
 
 ### Recommended donor
 

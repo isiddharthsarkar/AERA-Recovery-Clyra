@@ -17,6 +17,14 @@ on:
         description: 'Kernel zip/Image URL (empty = latest Clyra-Flip release)'
         required: false
         default: ''
+      with_kernel:
+        description: 'Inject the kernel into the recovery image (default: keep ramdisk-only layout)'
+        required: true
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
 
 permissions:
   contents: read
@@ -71,6 +79,7 @@ jobs:
           chmod +x port/port-aera.sh
           mkdir -p artifacts
           WORK_DIR="$PWD/work/stage" \
+            PORT_WITH_KERNEL="${{ inputs.with_kernel }}" \
             ./port/port-aera.sh \
               "${{ inputs.donor_zip_url }}" \
               work/kernel.zip \
