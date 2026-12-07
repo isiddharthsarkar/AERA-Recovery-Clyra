@@ -1,5 +1,14 @@
 name: Build AERA Recovery Clyra
 
+# Structured like the Clyra-Flip kernel pipeline (build-kernel.yml):
+# small isolated jobs, each with a clear name, so a failure points at one stage.
+#
+#   1. kernel-image   -> resolve/download the kernel Image for the chosen source
+#   2. build-recovery -> repo init/sync, device tree, lunch, mka, package
+#   3. verify-image   -> check the packaged AERA-R1.0 image (boot header, size, sha)
+#
+# Build logs and disk reports are uploaded even on failure.
+
 on:
   push:
     branches: [ main ]
@@ -17,55 +26,123 @@ on:
           - noble6
           - toffee
 
+permissions:
+  contents: read
+
+concurrency:
+  group: aera-clyra-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
-  # Official AERA build process (AERA android_manifest README):
+  # Official AERA process (android_manifest README):
   #   repo init -u https://github.com/AERA-Recovery/android_manifest.git -b aera-16.0
   #   repo sync -c --force-sync --no-clone-bundle --no-tags -j$(nproc)
-  #   (device tree cloned to device/<vendor>/<codename>)
-  #   source build/envsetup.sh
-  #   lunch twrp_<device>-eng
-  #   mka adbd recoveryimage
+  #   lunch twrp_<device>-eng && mka adbd recoveryimage
   AERA_MANIFEST_URL: https://github.com/AERA-Recovery/android_manifest.git
   AERA_MANIFEST_BRANCH: aera-16.0
   DEVICE_PATH: device/xiaomi/clyra
   LUNCH_TARGET: twrp_clyra-eng
 
   # Clyra-Flip kernel (github.com/isiddharthsarkar/Clyra-Flip)
-  # The release asset name embeds the build hash and timestamp, so the
-  # workflow resolves the latest release asset dynamically via the API.
   CLYRA_FLIP_REPO: https://github.com/isiddharthsarkar/Clyra-Flip
   CLYRA_FLIP_KERNEL_VERSION: 6.6.192
 
   # Noble6 ruan sources (github.com/noble6/)
-  NOBLE6_RUAN_KERNEL_REPO: https://github.com/noble6/kernel_xiaomi_ruan-6.6
-  NOBLE6_RUAN_KERNEL_BRANCH: axion
-  NOBLE6_RUAN_DEVICE_TREE_REPO: https://github.com/noble6/device_xiaomi_ruan-6.6
-  NOBLE6_RUAN_DEVICE_TREE_BRANCH: axion
   NOBLE6_RUAN_KERNEL_PREBUILT_REPO: https://github.com/noble6/device_xiaomi_ruan-kernel-6.6
   NOBLE6_RUAN_KERNEL_PREBUILT_BRANCH: axion
-  NOBLE6_RUAN_VENDOR_REPO: https://github.com/noble6/vendor_xiaomi_ruan-6.6
-  NOBLE6_RUAN_VENDOR_BRANCH: axion
-  NOBLE6_TOFFEE_KERNEL_REPO: https://github.com/noble6/toffee_kernel_xiaomi_ruan
-  NOBLE6_TOFFEE_KERNEL_BRANCH: main
 
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 480
-    env:
-      # Defaults to clyra for push/PR; workflow_dispatch can pick another source.
-      KERNEL_SOURCE: ${{ github.event.inputs.kernel_source || 'clyra' }}
 
+  # ==========================================================================
+  # 1. KERNEL IMAGE
+  # ==========================================================================
+  kernel-image:
+    name: "1/3 Kernel image (${{ github.event.inputs.kernel_source || 'clyra' }})"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KERNEL_SOURCE: ${{ github.event.inputs.kernel_source || 'clyra' }}
     steps:
       - name: Checkout Clyra device tree
         uses: actions/checkout@v7
         with:
           path: aera-device-clyra
 
+      - name: Download latest Clyra-Flip kernel Image
+        if: env.KERNEL_SOURCE == 'clyra'
+        run: |
+          set -euo pipefail
+          cd aera-device-clyra
+          mkdir -p kernel-image
+          ASSET_URL=$(curl -fsSL "https://api.github.com/repos/isiddharthsarkar/Clyra-Flip/releases/latest" | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          print("Latest Clyra-Flip release:", d.get("tag_name"), file=sys.stderr)
+          for a in d.get("assets", []):
+              if "ruan" in a["name"] and a["name"].endswith(".zip"):
+                  print(a["browser_download_url"])
+                  break
+          ')
+          [ -n "$ASSET_URL" ] || { echo "No ruan asset in latest Clyra-Flip release"; exit 1; }
+          echo "Downloading: $ASSET_URL"
+          curl -L -o kernel.zip "$ASSET_URL"
+          unzip -o kernel.zip -d extract
+          IMG=$(find extract -type f -name "Image" | head -1)
+          [ -n "$IMG" ] || IMG=$(find extract -type f -iname "Image*ruan*" | head -1)
+          [ -n "$IMG" ] || IMG=$(find extract -type f -iname "Image*" | head -1)
+          [ -n "$IMG" ] || { echo "Kernel Image not found in zip"; exit 1; }
+          echo "Using kernel payload: $IMG"
+          cp "$IMG" kernel-image/Image
+          rm -rf extract kernel.zip
+          ls -lh kernel-image/
+
+      - name: Fetch noble6 prebuilt kernel Image
+        if: env.KERNEL_SOURCE != 'clyra'
+        run: |
+          set -euo pipefail
+          cd aera-device-clyra
+          mkdir -p kernel-image
+          git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_PREBUILT_BRANCH" \
+            "$NOBLE6_RUAN_KERNEL_PREBUILT_REPO" kernel-prebuilt
+          cp kernel-prebuilt/Image kernel-image/Image
+          rm -rf kernel-prebuilt
+          ls -lh kernel-image/
+
+      - name: Upload kernel Image
+        uses: actions/upload-artifact@v7
+        with:
+          name: kernel-image-${{ env.KERNEL_SOURCE }}
+          path: aera-device-clyra/kernel-image/Image
+          if-no-files-found: error
+          retention-days: 7
+
+  # ==========================================================================
+  # 2. BUILD RECOVERY
+  # ==========================================================================
+  build-recovery:
+    name: "2/3 Sync AERA source & build recovery"
+    needs: [kernel-image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 480
+    env:
+      KERNEL_SOURCE: ${{ github.event.inputs.kernel_source || 'clyra' }}
+    steps:
+      - name: Checkout Clyra device tree
+        uses: actions/checkout@v7
+        with:
+          path: aera-device-clyra
+
+      - name: Download kernel Image
+        uses: actions/download-artifact@v8
+        with:
+          name: kernel-image-${{ env.KERNEL_SOURCE }}
+          path: aera-device-clyra/kernel-image
+
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-                      /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+                      /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
+                      /usr/local/.ghcup /opt/android
           sudo docker image prune --all --force || true
           df -h
 
@@ -86,7 +163,6 @@ jobs:
             fi
           done
           sudo apt-get install -y $AVAILABLE
-          # repo launcher (the apt 'repo' package is not on every Ubuntu)
           if ! command -v repo >/dev/null 2>&1; then
             sudo curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo \
               -o /usr/local/bin/repo
@@ -95,134 +171,77 @@ jobs:
           repo --version | head -1
           java -version 2>&1 | head -1
 
-      - name: Prepare kernel source (Clyra-Flip / noble6 / toffee)
-        if: env.KERNEL_SOURCE == 'clyra'
+      - name: repo init (AERA manifest)
         run: |
-          cd aera-device-clyra
-          mkdir -p prebuilt
-          # Resolve the newest ruan asset from the latest Clyra-Flip release.
-          ASSET_URL=$(curl -fsSL "https://api.github.com/repos/isiddharthsarkar/Clyra-Flip/releases/latest" | python3 -c '
-          import json, sys
-          d = json.load(sys.stdin)
-          print("Latest Clyra-Flip release:", d.get("tag_name"), file=sys.stderr)
-          for a in d.get("assets", []):
-              if "ruan" in a["name"] and a["name"].endswith(".zip"):
-                  print(a["browser_download_url"])
-                  break
-          ')
-          if [ -z "$ASSET_URL" ]; then
-            echo "No ruan asset found in the latest Clyra-Flip release"; exit 1
-          fi
-          echo "Downloading kernel from: $ASSET_URL"
-          curl -L -o clyra-flip-kernel.zip "$ASSET_URL"
-          unzip -o clyra-flip-kernel.zip -d clyra-flip-extract
-          # AnyKernel3 zips may ship the kernel as Image, Image.ruan.android17, Image.gz, etc.
-          IMG=$(find clyra-flip-extract -type f -name "Image" | head -1)
-          if [ -z "$IMG" ]; then
-            IMG=$(find clyra-flip-extract -type f -iname "Image*ruan*" | head -1)
-          fi
-          if [ -z "$IMG" ]; then
-            IMG=$(find clyra-flip-extract -type f -iname "Image*" | head -1)
-          fi
-          if [ -z "$IMG" ]; then
-            echo "Kernel Image not found in the Clyra-Flip zip"; exit 1
-          fi
-          echo "Using kernel payload: $IMG"
-          cp "$IMG" prebuilt/kernel
-          chmod 0644 prebuilt/kernel
-          ls -lh prebuilt/kernel
-          rm -rf clyra-flip-extract clyra-flip-kernel.zip
-
-      - name: Prepare kernel source (noble6 / toffee)
-        if: env.KERNEL_SOURCE != 'clyra'
-        run: |
-          cd aera-device-clyra
-          if [ "$KERNEL_SOURCE" = "noble6" ]; then
-            git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_BRANCH" "$NOBLE6_RUAN_KERNEL_REPO" kernel-source
-          else
-            git clone --depth 1 -b "$NOBLE6_TOFFEE_KERNEL_BRANCH" "$NOBLE6_TOFFEE_KERNEL_REPO" kernel-source
-          fi
-          git clone --depth 1 -b "$NOBLE6_RUAN_DEVICE_TREE_BRANCH" "$NOBLE6_RUAN_DEVICE_TREE_REPO" device-tree
-          git clone --depth 1 -b "$NOBLE6_RUAN_VENDOR_BRANCH" "$NOBLE6_RUAN_VENDOR_REPO" vendor-blobs
-          git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_PREBUILT_BRANCH" "$NOBLE6_RUAN_KERNEL_PREBUILT_REPO" kernel-prebuilt
-          ls -lh kernel-prebuilt/
-
-      - name: Clone & sync AERA source (repo init)
-        run: |
+          set -euo pipefail
           mkdir -p aosp && cd aosp
-          repo init -u "$AERA_MANIFEST_URL" -b "$AERA_MANIFEST_BRANCH"
+          # depth=1 + blobless partial clone keep the huge AOSP tree within
+          # the runner disk. File contents are fetched on checkout as needed.
+          repo init -u "$AERA_MANIFEST_URL" -b "$AERA_MANIFEST_BRANCH" \
+            --depth=1 --partial-clone --clone-filter=blob:none
 
-      - name: Copy noble6 local manifest into AOSP
+      - name: Add noble6 local manifest
         if: env.KERNEL_SOURCE != 'clyra'
         run: |
           cd aosp
           mkdir -p .repo/local_manifests
           cp ../aera-device-clyra/.repo/local_manifests/noble6-ruan.xml .repo/local_manifests/
 
-      - name: Sync AERA source (repo sync)
+      - name: repo sync (AERA source)
         run: |
+          set -o pipefail
           cd aosp
-          repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
+          repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags \
+            --optimized-fetch --prune 2>&1 | tee ../sync.log
+          df -h
+          du -sh .repo .
 
       - name: Clone device tree into AOSP tree
         run: |
+          set -euo pipefail
           cd aosp
           rm -rf "$DEVICE_PATH"
           mkdir -p "$DEVICE_PATH"
-          # Exclude git metadata and the kernel clones staged in the checkout;
-          # those are overlaid separately below.
-          rsync -a \
-            --exclude '.git' \
-            --exclude '.repo' \
-            --exclude 'kernel-source' \
-            --exclude 'device-tree' \
-            --exclude 'vendor-blobs' \
-            --exclude 'kernel-prebuilt' \
+          rsync -a --exclude '.git' --exclude '.repo' \
             ../aera-device-clyra/ "$DEVICE_PATH"/
 
-      - name: Overlay noble6 device tree, vendor, and prebuilt kernel
-        if: env.KERNEL_SOURCE != 'clyra'
+      - name: Install kernel Image into device tree
         run: |
+          set -euo pipefail
           cd aosp
-          rm -rf device/xiaomi/ruan vendor/xiaomi/ruan device/xiaomi/ruan-kernel
-          cp -r ../aera-device-clyra/device-tree device/xiaomi/ruan
-          cp -r ../aera-device-clyra/vendor-blobs vendor/xiaomi/ruan
-          cp -r ../aera-device-clyra/kernel-prebuilt device/xiaomi/ruan-kernel
-          if [ "$KERNEL_SOURCE" = "noble6" ]; then
-            rm -rf kernel/xiaomi/ruan-6.6
-            cp -r ../aera-device-clyra/kernel-source kernel/xiaomi/ruan-6.6
+          if [ "$KERNEL_SOURCE" = "clyra" ]; then
+            mkdir -p "$DEVICE_PATH/prebuilt"
+            cp "$DEVICE_PATH/kernel-image/Image" "$DEVICE_PATH/prebuilt/kernel"
+            chmod 0644 "$DEVICE_PATH/prebuilt/kernel"
+            mkdir -p kernel/xiaomi/ruan/arch/arm64/configs/vendor
+            cp "$DEVICE_PATH"/prebuilt/kernel-configs/*.config \
+               kernel/xiaomi/ruan/arch/arm64/configs/vendor/
           else
-            rm -rf kernel/xiaomi/ruan-toffee
-            cp -r ../aera-device-clyra/kernel-source kernel/xiaomi/ruan-toffee
+            mkdir -p device/xiaomi/ruan-kernel
+            cp "$DEVICE_PATH/kernel-image/Image" device/xiaomi/ruan-kernel/Image
           fi
-
-      - name: Stage Clyra-Flip kernel configs into kernel source tree
-        if: env.KERNEL_SOURCE == 'clyra'
-        run: |
-          cd aosp
-          mkdir -p kernel/xiaomi/ruan/arch/arm64/configs/vendor
-          cp "$DEVICE_PATH"/prebuilt/kernel-configs/*.config \
-             kernel/xiaomi/ruan/arch/arm64/configs/vendor/
-          ls -la kernel/xiaomi/ruan/arch/arm64/configs/vendor/
+          ls -lh "$DEVICE_PATH/prebuilt/kernel" 2>/dev/null || ls -lh device/xiaomi/ruan-kernel/Image
 
       - name: Build AERA Recovery (lunch + mka adbd recoveryimage)
         run: |
+          set -o pipefail
           cd aosp
           source build/envsetup.sh
-          # Our AndroidProducts.mk defines twrp_clyra-eng. AERA's docs also show a
+          # Our AndroidProducts.mk defines twrp_clyra-eng. AERA docs also show a
           # platform-suffixed form (twrp_<device>-bp2a-eng); try it as fallback.
           lunch "$LUNCH_TARGET" || lunch twrp_clyra-bp2a-eng
-          mka adbd recoveryimage -j$(nproc)
+          mka adbd recoveryimage -j$(nproc) 2>&1 | tee ../build.log
         shell: bash
 
       - name: Package AERA recovery image
         if: success()
         run: |
+          set -euo pipefail
           cd aosp
           IMG=out/target/product/clyra/recovery.img
           [ -f "$IMG" ] || { echo "recovery.img not found"; exit 1; }
           mkdir -p ../artifacts
-          # AERA release naming: AERA-R1.0-... prefix (see AERA vendor README)
+          # AERA release naming: AERA-R1.0-... prefix
           cp "$IMG" ../artifacts/AERA-R1.0-Clyra-Unified-recovery.img
           cd ../artifacts
           sha256sum AERA-R1.0-Clyra-Unified-recovery.img \
@@ -230,10 +249,95 @@ jobs:
           cat AERA-R1.0-Clyra-Unified-recovery.img.sha256
           ls -lh
 
-      - name: Publish recovery image artifact
+      - name: Upload recovery image
         if: success()
         uses: actions/upload-artifact@v7
         with:
           name: AERA-R1.0-Clyra-Unified-${{ env.KERNEL_SOURCE }}
           path: artifacts/*
+          retention-days: 30
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs-${{ env.KERNEL_SOURCE }}-${{ github.run_id }}
+          path: |
+            build.log
+            sync.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Failure summary
+        if: failure()
+        run: |
+          {
+            echo "## Build failed"
+            echo
+            echo "### Disk"
+            df -h || true
+            echo
+            if [ -f build.log ]; then
+              echo "### Last 120 lines of build.log"
+              echo '```'
+              tail -120 build.log
+              echo '```'
+            elif [ -f sync.log ]; then
+              echo "### Last 60 lines of sync.log"
+              echo '```'
+              tail -60 sync.log
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ==========================================================================
+  # 3. VERIFY IMAGE
+  # ==========================================================================
+  verify-image:
+    name: "3/3 Verify AERA recovery image"
+    needs: [build-recovery]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      KERNEL_SOURCE: ${{ github.event.inputs.kernel_source || 'clyra' }}
+    steps:
+      - name: Download recovery image
+        uses: actions/download-artifact@v8
+        with:
+          name: AERA-R1.0-Clyra-Unified-${{ env.KERNEL_SOURCE }}
+          path: artifacts
+
+      - name: Check boot image header, size and checksum
+        run: |
+          set -euo pipefail
+          IMG=artifacts/AERA-R1.0-Clyra-Unified-recovery.img
+          [ -f "$IMG" ] || { echo "image missing"; exit 1; }
+          SIZE=$(stat -c%s "$IMG")
+          echo "Size: $SIZE bytes ($((SIZE/1048576)) MiB)"
+          if [ "$SIZE" -gt 104857600 ]; then
+            echo "ERROR: image exceeds the 100 MiB recovery partition"; exit 1
+          fi
+          MAGIC=$(head -c8 "$IMG")
+          echo "Magic: $MAGIC"
+          [ "$MAGIC" = "ANDROID!" ] || { echo "ERROR: not an Android boot image"; exit 1; }
+          HDR_VER=$(od -An -tu4 -j40 -N4 "$IMG" | tr -d ' ')
+          echo "Boot header version: $HDR_VER"
+          [ "$HDR_VER" = "4" ] || { echo "ERROR: expected boot header v4"; exit 1; }
+          sha256sum "$IMG" | tee artifacts/AERA-R1.0-Clyra-Unified-recovery.img.sha256
+          {
+            echo "## Recovery image verified"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Android boot magic | ✅ ANDROID! |"
+            echo "| Boot header version | ✅ v4 |"
+            echo "| Size | ✅ $((SIZE/1048576)) MiB (limit 100 MiB) |"
+            echo "| SHA256 | \`$(sha256sum "$IMG" | cut -d' ' -f1)\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: AERA-R1.0-Clyra-Unified-${{ env.KERNEL_SOURCE }}-checksum
+          path: artifacts/*.sha256
           retention-days: 30
