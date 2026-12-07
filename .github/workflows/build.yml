@@ -1,0 +1,95 @@
+name: Build AERA Recovery Clyra
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  AERA_MANIFEST_URL: https://github.com/AERA-Recovery/android_manifest.git
+  AERA_MANIFEST_BRANCH: aera-16.0
+  AERA_MANIFEST_FILE: default.xml
+  AOSP_BRANCH: android-16.0.0_r1
+  DEVICE_PATH: device/xiaomi/clyra
+  LUNCH_TARGET: twrp_clyra-eng
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout Clyra device tree
+        uses: actions/checkout@v4
+        with:
+          path: aera-device-clyra
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
+            lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev \
+            libwxgtk3.0-gtk3-dev libxml2 libxml2-utils lzop pngcrush rsync \
+            schedtool squashfs-tools xsltproc zip zlib1g-dev \
+            openjdk-17-jdk repo
+
+      - name: Initialize AOSP + AERA manifest
+        run: |
+          mkdir -p aosp && cd aosp
+          repo init -u "${{ env.AERA_MANIFEST_URL }}" \
+                    -b "${{ env.AERA_MANIFEST_BRANCH }}" \
+                    -m "${{ env.AERA_MANIFEST_FILE }}"
+        env:
+          REPO_URL: https://gerrit.googlesource.com/git-repo
+
+      - name: Sync AOSP source tree
+        run: |
+          cd aosp
+          repo sync -c -j$(nproc) --force-sync --no-clone-bundle --optimized-fetch --prune
+
+      - name: Overlay AERA recovery core
+        run: |
+          cd aosp
+          rm -rf bootable/recovery
+          git clone https://github.com/AERA-Recovery/android_bootable_recovery.git \
+                    -b ${{ env.AERA_MANIFEST_BRANCH }} bootable/recovery
+
+      - name: Overlay AERA vendor build integration
+        run: |
+          cd aosp
+          git clone https://github.com/AERA-Recovery/android_vendor_recovery.git \
+                    -b ${{ env.AERA_MANIFEST_BRANCH }} vendor/aera
+
+      - name: Overlay Clyra device tree
+        run: |
+          cd aosp
+          rm -rf ${{ env.DEVICE_PATH }}
+          cp -r ../aera-device-clyra ${{ env.DEVICE_PATH }}
+
+      - name: Load build environment
+        run: |
+          cd aosp
+          source build/envsetup.sh
+          lunch ${{ env.LUNCH_TARGET }}
+        shell: bash
+
+      - name: Build recovery image
+        run: |
+          cd aosp
+          source build/envsetup.sh
+          lunch ${{ env.LUNCH_TARGET }}
+          mka recoveryimage -j$(nproc)
+        shell: bash
+
+      - name: Publish recovery image artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aera-recovery-clyra
+          path: |
+            aosp/out/target/product/clyra/recovery.img
+          retention-days: 30
