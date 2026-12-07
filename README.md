@@ -131,8 +131,7 @@ Files:
 - `.github/workflows/port.yml` — manual workflow (Actions → *Port AERA Recovery to Clyra*)
 
 The port:
-1. takes `recovery.img` from an AERA release ZIP of a donor device
-   (e.g. POCO F6 `peridot`, a Xiaomi Qualcomm device),
+1. takes `recovery.img` from an AERA release ZIP of a donor device,
 2. swaps the donor kernel for the **Clyra-Flip ruan 6.6.192** kernel Image,
 3. overlays the Clyra device fixes into the ramdisk
    (`init.recovery.qcom.rc`, `unified-script.sh`, `set-device`,
@@ -141,6 +140,21 @@ The port:
 4. repacks the boot image (header v4, same geometry as the donor) as
    **`AERA-R1.0-Clyra-Unified-recovery.img`** and verifies magic, header
    version and the 100 MiB partition limit.
+
+### Recommended donor
+
+**POCO F6 (`peridot`)** is the best match among the official AERA builds:
+
+| Requirement | peridot | ruan/dizi |
+|---|---|---|
+| Manufacturer / vendor conventions | Xiaomi | Xiaomi |
+| SoC vendor | Qualcomm (SM8635) | Qualcomm (SM7435) |
+| A/B with dedicated recovery partition | yes, 100 MiB | yes, 100 MiB |
+| Boot header | v4 | v4 |
+| AERA device tree available | yes | this repo |
+
+No AERA build exists on SM7435 itself, so peridot is the closest available
+donor; `dada` (Xiaomi 15) is the fallback if peridot's build disappears.
 
 Run locally with:
 

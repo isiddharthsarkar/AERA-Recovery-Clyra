@@ -30,8 +30,8 @@ $(call inherit-product, $(DEVICE_PATH)/aera_clyra.mk)
 # init.recovery.qcom.rc is imported by AERA's init via
 #   import /init.recovery.${ro.hardware}.rc
 # and defines the unified-script service (ruan/dizi personality engine).
-# prop.default is intentionally NOT copied: AERA base ships no prop.default and
-# the personality engine sets every identity property at runtime instead.
+# No prop.default is shipped: the personality engine sets every identity
+# property at runtime.
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/board-info.txt:$(TARGET_COPY_OUT_RECOVERY)/root/board-info.txt \
     $(DEVICE_PATH)/recovery/root/init.recovery.qcom.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.qcom.rc \
@@ -76,7 +76,6 @@ endif
 PRODUCT_PACKAGES += \
     aera-audio-bridge \
     libaera_tinyalsa \
-    clyra_modules \
     resetprop \
     toybox \
     sh

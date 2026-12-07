@@ -67,20 +67,31 @@ jobs:
 
       - name: Port AERA recovery to Clyra
         run: |
-          set -euo pipefail
+          set -o pipefail
           chmod +x port/port-aera.sh
           mkdir -p artifacts
           WORK_DIR="$PWD/work/stage" \
             ./port/port-aera.sh \
               "${{ inputs.donor_zip_url }}" \
               work/kernel.zip \
-              artifacts/AERA-R1.0-Clyra-Unified-recovery.img
+              artifacts/AERA-R1.0-Clyra-Unified-recovery.img \
+            2>&1 | tee port.log
 
-      - name: Upload ported recovery image
+      - name: Write checksum
+        if: success()
+        run: |
+          cd artifacts
+          sha256sum AERA-R1.0-Clyra-Unified-recovery.img \
+            > AERA-R1.0-Clyra-Unified-recovery.img.sha256
+          cat AERA-R1.0-Clyra-Unified-recovery.img.sha256
+
+      - name: Upload ported recovery image and log
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: AERA-R1.0-Clyra-Unified-ported-${{ github.run_id }}
-          path: artifacts/*
+          path: |
+            artifacts/*
+            port.log
           if-no-files-found: warn
           retention-days: 30

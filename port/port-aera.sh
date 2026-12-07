@@ -48,16 +48,21 @@ download_if_url() {
 DONOR_LOCAL=$(download_if_url "$DONOR_IN" "$WORK/donor-download")
 DONOR_DIR="$WORK/donor"
 mkdir -p "$DONOR_DIR"
-case "$DONOR_LOCAL" in
-    *.zip)
-        unzip -o -q "$DONOR_LOCAL" -d "$DONOR_DIR"
-        RECOVERY_IMG=$(find "$DONOR_DIR" -name 'recovery.img' | head -1)
-        ;;
-    *)
-        RECOVERY_IMG="$DONOR_LOCAL"
-        ;;
-esac
-[ -n "${RECOVERY_IMG:-}" ] || { log "recovery.img not found in donor package"; exit 1; }
+MAGIC2=$(head -c2 "$DONOR_LOCAL")
+if [ "$MAGIC2" = "PK" ]; then
+    unzip -o -q "$DONOR_LOCAL" -d "$DONOR_DIR"
+    RECOVERY_IMG=$(find "$DONOR_DIR" -name 'recovery.img' | head -1)
+    if [ -z "$RECOVERY_IMG" ]; then
+        log "recovery.img not found in donor package. Contents:"
+        find "$DONOR_DIR" -maxdepth 3 -type f | head -30 >&2
+        exit 1
+    fi
+elif [ "$(head -c8 "$DONOR_LOCAL")" = "ANDROID!" ]; then
+    RECOVERY_IMG="$DONOR_LOCAL"
+else
+    log "donor is neither a ZIP nor an Android boot image: $DONOR_LOCAL"
+    exit 1
+fi
 log "donor recovery image: $RECOVERY_IMG"
 
 # ------------------------------------------------------------- unpack boot v4
@@ -119,7 +124,7 @@ mkdir -p "$WORK/root"
 
 # ------------------------------------------------------------- Clyra overlay
 # Only the device fixes are overlaid. init.recovery.usb.rc is intentionally
-# excluded (the donor's USB handling must stay), and prop.default is not
+# not overlaid (the donor's USB handling must stay), and no prop.default is
 # shipped (the personality engine sets identity at runtime).
 OVERLAY_FILES="
 init.recovery.qcom.rc

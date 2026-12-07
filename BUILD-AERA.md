@@ -48,7 +48,7 @@ device-support ideas) live in `recovery/root/`:
 - `system/bin/set-device` — runtime identity switcher (`set-device ruan` /
   `set-device dizi`) for forcing assert personality per-ROM
 - `system/bin/aera-audio-bootstrap` — AERA audio bridge (PR #41)
-- `system/etc/recovery.fstab`, `system/etc/twrp.flags`, `prop.default`
+- `system/etc/recovery.fstab`, `system/etc/twrp.flags`
 - Vendor firmware for Novatek touch panels (BOE/CSOT)
 
 ## Build steps (on a proper Linux build server)
