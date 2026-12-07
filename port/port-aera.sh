@@ -26,7 +26,7 @@ KERNEL_IN="${2:?Clyra-Flip kernel zip/url required}"
 OUT_IMG="${3:?output image required}"
 WORK="${WORK_DIR:-$(mktemp -d)}"
 
-log() { echo "[port] $*"; }
+log() { echo "[port] $*" >&2; }
 
 mkdir -p "$WORK"
 
