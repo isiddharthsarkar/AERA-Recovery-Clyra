@@ -1,0 +1,82 @@
+name: Port AERA Recovery to Clyra
+
+# Port an existing AERA recovery image from a donor device to ruan/dizi
+# instead of building the full AOSP tree. Needs only a few hundred MB of disk,
+# so it runs fine on a standard GitHub-hosted runner.
+#
+# Manual only: this workflow is never triggered by a push.
+
+on:
+  workflow_dispatch:
+    inputs:
+      donor_zip_url:
+        description: 'AERA recovery ZIP URL for a donor device'
+        required: true
+        default: 'https://aera-recovery.com/downloads/042762c9-5e8f-4ee8-bde0-99b836e94155'
+      kernel_zip_url:
+        description: 'Kernel zip/Image URL (empty = latest Clyra-Flip release)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aera-port-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  port:
+    name: "Port AERA recovery to Clyra (ruan/dizi)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Clyra device tree
+        uses: actions/checkout@v7
+
+      - name: Install port tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip zip curl file lz4 zstd xz-utils cpio python3
+
+      - name: Resolve Clyra-Flip kernel
+        id: kernel
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          URL="${{ inputs.kernel_zip_url }}"
+          if [ -z "$URL" ]; then
+            URL=$(curl -fsSL "https://api.github.com/repos/isiddharthsarkar/Clyra-Flip/releases/latest" | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          print("Latest Clyra-Flip release:", d.get("tag_name"), file=sys.stderr)
+          for a in d.get("assets", []):
+              if "ruan" in a["name"] and a["name"].endswith(".zip"):
+                  print(a["browser_download_url"])
+                  break
+          ')
+          fi
+          [ -n "$URL" ] || { echo "No Clyra-Flip ruan asset found"; exit 1; }
+          echo "Kernel URL: $URL"
+          curl -fL --retry 3 -o work/kernel.zip "$URL"
+          ls -lh work/kernel.zip
+
+      - name: Port AERA recovery to Clyra
+        run: |
+          set -euo pipefail
+          chmod +x port/port-aera.sh
+          mkdir -p artifacts
+          WORK_DIR="$PWD/work/stage" \
+            ./port/port-aera.sh \
+              "${{ inputs.donor_zip_url }}" \
+              work/kernel.zip \
+              artifacts/AERA-R1.0-Clyra-Unified-recovery.img
+
+      - name: Upload ported recovery image
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: AERA-R1.0-Clyra-Unified-ported-${{ github.run_id }}
+          path: artifacts/*
+          if-no-files-found: warn
+          retention-days: 30

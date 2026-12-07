@@ -119,6 +119,42 @@ See `BUILD-AERA.md` for detailed server-side build instructions.
 
 ---
 
+## Porting an existing AERA recovery (no full AOSP build)
+
+When a full AOSP build is not possible (runner disk, no build server), an
+existing AERA recovery image can be **ported** to ruan/dizi instead. This needs
+only a few hundred MB of disk and runs on a standard GitHub runner.
+
+Files:
+- `port/port-aera.sh` — the port script
+- `port/bootimg_v4.py` — minimal Android boot header v4 unpack/pack
+- `.github/workflows/port.yml` — manual workflow (Actions → *Port AERA Recovery to Clyra*)
+
+The port:
+1. takes `recovery.img` from an AERA release ZIP of a donor device
+   (e.g. POCO F6 `peridot`, a Xiaomi Qualcomm device),
+2. swaps the donor kernel for the **Clyra-Flip ruan 6.6.192** kernel Image,
+3. overlays the Clyra device fixes into the ramdisk
+   (`init.recovery.qcom.rc`, `unified-script.sh`, `set-device`,
+   `aera-audio-bootstrap`, `runatboot.sh`, `pre_rom_flash.sh`,
+   `recovery.fstab`, `twrp.flags`, Novatek touch firmware),
+4. repacks the boot image (header v4, same geometry as the donor) as
+   **`AERA-R1.0-Clyra-Unified-recovery.img`** and verifies magic, header
+   version and the 100 MiB partition limit.
+
+Run locally with:
+
+```bash
+port/port-aera.sh <donor.zip|donor.img|url> <clyra-flip-kernel.zip|url> out/AERA-R1.0-Clyra-Unified-recovery.img
+```
+
+> Porting reuses the donor's recovery binaries and vendor HALs, so some
+> device-specific services (e.g. decryption) may need further fixes after
+> the first boot. It is a bring-up path, not a substitute for an official
+> build.
+
+---
+
 ## Repository About Section
 
 The full repository about section (build summary, components, and legend) is published as:
