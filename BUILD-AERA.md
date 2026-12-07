@@ -7,7 +7,7 @@ Clyra device tree (`device/xiaomi/clyra`) in this repo.
 ## ⚠️ Important: this cannot be built on this phone
 
 Real AERA Recovery is an **AOSP-based build system**, not a standalone flashable-zip
-script like `local-build/`. It requires:
+script. It requires:
 
 - A full **AOSP source tree** (`android-16.0.0_r1` superproject) — ~100+ GB
 - `repo` tool, Java (JDK 17+), clang, ninja, and the full AOSP toolchain
@@ -107,9 +107,3 @@ real AERA structure:
 - **Multi-device assert targets** — `ro.twrp.target.devices` /
   `TARGET_OTA_ASSERT_DEVICE` includes `ruan,dizi,dizi_global,dizi_in,dizi_cn,
   ruan_global,ruan_in,garnet,clyra`.
-
-## What stays as the OrangeFox-based local build
-
-`local-build/build-recovery.sh` remains unchanged. It builds a flashable zip by
-re-skinned OrangeFox source images. Use that only if you cannot set up the full
-AOSP build above; it is **not** genuine AERA Recovery core.

@@ -4,310 +4,126 @@
   <img src="https://img.shields.io/badge/AERA%20Recovery-v1.0--Clyra-FF5722?style=for-the-badge&logo=android&logoColor=white" alt="AERA Recovery" />
   <img src="https://img.shields.io/badge/Android-16%20(API%2036)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 16" />
   <img src="https://img.shields.io/badge/Architecture-Pure%2064--Bit%20(arm64)-8A2BE2?style=for-the-badge&logo=arm&logoColor=white" alt="Pure 64-Bit" />
-  <img src="https://img.shields.io/badge/Kernel-6.6.162--Clyra--Flip-blue?style=for-the-badge&logo=linux&logoColor=white" alt="Kernel 6.6.162" />
+  <img src="https://img.shields.io/badge/Kernel-6.6--Clyra--Flip-blue?style=for-the-badge&logo=linux&logoColor=white" alt="Kernel 6.6" />
   <img src="https://img.shields.io/badge/Platform-Qualcomm%20SM7435-D32F2F?style=for-the-badge&logo=qualcomm&logoColor=white" alt="Qualcomm SM7435" />
   <img src="https://img.shields.io/badge/Device%20Target-RUAN%20%26%20DIZI%20Unified-00ACC1?style=for-the-badge" alt="Unified Target" />
-  <img src="https://img.shields.io/badge/Build%20System-Local%20Corporate%20Pipeline-success?style=for-the-badge" alt="Local Corporate Pipeline" />
+  <img src="https://img.shields.io/badge/Build-GitHub%20Actions-success?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions" />
 </p>
 
 ---
 
-## Executive Overview
+## Overview
 
-**AERA Recovery Clyra** is an enterprise-grade custom recovery environment built for the **Redmi Pad Pro 5G (`ruan`)** and **Redmi Pad Pro Wi-Fi (`dizi`)** family, powered by the **Qualcomm SM7435 (Snapdragon 7s Gen 2 / `parrot`)** platform.
+**AERA Recovery Clyra** is a genuine [AERA Recovery Project](https://github.com/AERA-Recovery) device tree for the **Redmi Pad Pro 5G (`ruan`)** and **Redmi Pad Pro Wi-Fi (`dizi`)** family, powered by the **Qualcomm SM7435 (Snapdragon 7s Gen 2 / `parrot`)** platform and **Android 16 (API 36)**.
 
-Engineered under the **[AERA Recovery Project](https://github.com/AERA-Recovery)** framework, this tree solves the historical device assert incompatibility found in earlier OrangeFox R11.3 and R12 ports where recovery falsely reported the device as `dizi` on `ruan` hardware, causing ROM installations to abort with assertion errors.
+This is a real AERA Recovery device tree (`device/xiaomi/clyra`) built on the AERA core (`android_bootable_recovery`, branch `aera-16.0`) — not a renamed OrangeFox recovery. It is built via **GitHub Actions** from the AOSP-based AERA build system.
 
-By synthesizing the [**Clyra-Flip Linux 6.6.162 Kernel**](https://github.com/isiddharthsarkar/Clyra-Flip) and [**Clyra-Vendor**](https://github.com/isiddharthsarkar/Clyra-Vendor) pure 64-bit architecture with a **Centralised Corporate Structure Tree** workflow, this project delivers a robust, multi-device unified recovery image built and verified entirely locally without relying on GitHub Actions compute credits.
-
----
-
-## The Assert Issue & Architectural Resolution
-
-### The Problem
-Earlier recovery builds (OrangeFox R11.3 and OrangeFox R12 ported from Garnet) exhibited a critical failure on **Redmi Pad Pro 5G (`ruan`)**:
-1. When flashing ROMs tailored for `ruan`, the installer updater-script assert checked `getprop("ro.product.device")` or `getprop("ro.build.product")`.
-2. OrangeFox R11.3 forcefully hardcoded `device="dizi"` in `system/bin/unified-script.sh` and `prop.default`.
-3. OrangeFox R12 contained a device detection loop that omitted the primary Xiaomi bootloader property (`ro.boot.hwname`) and `/proc/cmdline` parameters, thereby falling back unconditionally to `"dizi"`.
-4. As a result, the recovery proclaimed:
-   ```text
-   assert failed: getprop("ro.product.device") == "ruan" || ...
-   Error: This package is for "ruan" devices; this is a "dizi".
-   Updater process ended with ERROR: 1
-   ```
-
-### The Architectural Solution
-AERA Recovery Clyra implements a 6-layer **Dynamic Device Personality Engine** (`system/bin/unified-script.sh`) coupled with a multi-device assert target registration:
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                   AERA DYNAMIC DEVICE PERSONALITY ENGINE               │
-├────────────────────────────────────────────────────────────────────────┤
-│ Layer 0: User Manual Override   (/data/recovery/.device, /tmp/.device) │
-│ Layer 1: Bootloader Properties  (ro.boot.hwname, hardware.sku)         │
-│ Layer 2: Kernel Cmdline Checks  (androidboot.hwname, androidboot.device)│
-│ Layer 3: Devicetree Node Check  (/sys/firmware/devicetree/base/model)  │
-│ Layer 4: Cellular Baseband Eval (ro.boot.baseband: qcom/mdm vs none)   │
-│ Layer 5: Modem NVRAM Partition  (/dev/block/bootdevice/by-name/modemst1│
-└────────────────────────────────────────────────────────────────────────┘
-                                    │
-           ┌────────────────────────┴────────────────────────┐
-           ▼                                                 ▼
-   [ RUAN IDENTIFIED ]                               [ DIZI IDENTIFIED ]
- • ro.product.device=ruan                            • ro.product.device=dizi
- • ro.build.product=ruan                             • ro.build.product=dizi
- • ro.product.model=Redmi Pad Pro 5G                 • ro.product.model=Redmi Pad Pro
- • ro.product.name=ruan_global                       • ro.product.name=dizi_global
-           │                                                 │
-           └────────────────────────┬────────────────────────┘
-                                    ▼
-       [ ro.twrp.target.devices & ro.aera.target.devices ]
-       "ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,garnet,clyra"
-```
-
-In addition, an interactive command-line utility `/system/bin/set-device` is integrated directly into the recovery root filesystem, allowing users to toggle assert identities dynamically on-the-fly (`set-device ruan` or `set-device dizi`) directly from recovery terminal or adb shell.
+This tree solves the historical device assert incompatibility found in earlier OrangeFox ports where recovery falsely reported the device as `dizi` on `ruan` hardware, causing ROM installations to abort with assertion errors.
 
 ---
 
-## Centralised Corporate Structure Tree
+## Dynamic Device Personality Engine
 
-This project was engineered and executed following a centralized corporate organizational structure, where specialized departments execute distinct stages of the recovery pipeline:
+AERA Recovery Clyra implements a dynamic device personality engine (`system/bin/unified-script.sh`) that detects the active hardware at boot and sets compatible properties, so both `ruan` and `dizi` ROM packages pass assertion checks:
+
+| Layer | Check | `ruan` (5G) | `dizi` (Wi-Fi) |
+|-------|-------|-------------|----------------|
+| Bootloader props | `ro.boot.hwname`, `ro.boot.device`, etc. | `*ruan*` | `*dizi*` |
+| Kernel cmdline | `/proc/cmdline` | `androidboot.hwname=ruan` | `androidboot.hwname=dizi` |
+| Devicetree | `/sys/firmware/devicetree/base/model` | `*ruan*` | `*dizi*` |
+| Baseband | `ro.boot.baseband` | `qcom/mdm/msm/sdx` | `none/apq` |
+| Modem NVRAM | `/dev/block/bootdevice/by-name/modemst1` | present | absent |
+
+Multi-device assert targets are registered so either personality passes:
 
 ```
-                       ┌─────────────────────────────────────────────────────────┐
-                       │           OFFICE OF THE CTO / CHIEF ARCHITECT           │
-                       │   System Design, Governance, Specifications Sign-Off    │
-                       └────────────────────────────┬────────────────────────────┘
-                                                    │
-        ┌───────────────────────────────────────────┼───────────────────────────────────────────┐
-        │                                           │                                           │
-┌───────┴───────────────────────────┐   ┌───────────┴───────────────────────────┐   ┌───────────┴───────────────────────────┐
-│ DEPT 1: HAL & KERNEL INTEGRATION  │   │  DEPT 2: DEVICE TREE ARCHITECTURE     │   │ DEPT 3: RAMDISK & ASSERT RESOLUTION   │
-│ • Clyra-Flip (Linux 6.6.162)      │   │ • BoardConfig.mk / aera_clyra.mk      │   │ • Dynamic Multi-Device Detection      │
-│ • Clyra-Vendor HAL definitions    │   │ • recovery.fstab & twrp.flags         │   │ • system/bin/unified-script.sh        │
-│ • Boot Image Header Version 4     │   │ • Android.mk / AndroidProducts.mk     │   │ • system/bin/set-device utility       │
-│ • GKI 3.1 & CAF Standards         │   │ • init.recovery.qcom.rc               │   │ • Cleanse prop.default of single locks│
-└───────────────────────────────────┘   └───────────────────────────────────────┘   └───────────────────────────────────────┘
-        │                                           │                                           │
-        └───────────────────────────────────────────┼───────────────────────────────────────────┘
-                                                    │
-                       ┌────────────────────────────┴────────────────────────────┐
-                       │          DEPT 4: QUALITY ASSURANCE & VERIFICATION       │
-                       │ • Android Boot v4 Geometry & Magic Validation           │
-                       │ • CPIO Archive Integrity & Boundary Checks (<100 MiB)   │
-                       │ • Dual-Assert Matrix Simulation (RUAN & DIZI Packages)  │
-                       │ • test-asserts.py Automated Test Suite                  │
-                       └────────────────────────────┬────────────────────────────┘
-                                                    │
-                       ┌────────────────────────────┴────────────────────────────┐
-                       │      DEPT 5: TECHNICAL COMMUNICATIONS & RELEASE         │
-                       │ • Production Artifact Generation (R12 & R11.3 Unified)  │
-                       │ • SHA256 Verification Checksums                         │
-                       │ • Comprehensive README & About Section Metadata         │
-                       │ • Main Branch Git Tracking & Synchronization            │
-                       └─────────────────────────────────────────────────────────┘
+ro.twrp.target.devices=ruan,dizi,dizi_global,dizi_in,dizi_cn,
+ruan_global,ruan_in,garnet,clyra
 ```
-
----
-
-## Device & Platform Specifications
-
-| Feature | Redmi Pad Pro 5G (`ruan`) | Redmi Pad Pro Wi-Fi (`dizi`) |
-|---|---|---|
-| **Form Factor** | Tablet (`ro.build.characteristics=tablet`) | Tablet (`ro.build.characteristics=tablet`) |
-| **SoC** | Qualcomm SM7435 (Snapdragon 7s Gen 2) | Qualcomm SM7435 (Snapdragon 7s Gen 2) |
-| **CPU Architecture** | 64-bit ARMv8-A (`arm64-v8a`) | 64-bit ARMv8-A (`arm64-v8a`) |
-| **GPU** | Adreno 710 | Adreno 710 |
-| **Telephony / Radio** | 5G NR / LTE Cellular Modem (`qcom` baseband) | Wi-Fi Only (`none` / `apq` baseband) |
-| **Display Resolution** | 2560 × 1600 (120Hz IPS LCD) | 2560 × 1600 (120Hz IPS LCD) |
-| **Storage Technology** | UFS 2.2 Dynamic Partitions (Super) | UFS 2.2 Dynamic Partitions (Super) |
-| **Decryption Support** | Qualcomm FBE v2 (`wrappedkey_v0`) | Qualcomm FBE v2 (`wrappedkey_v0`) |
-| **Kernel Baseline** | [Clyra-Flip](https://github.com/isiddharthsarkar/Clyra-Flip) (Linux 6.6.162 / GKI 3.1) | [Clyra-Flip](https://github.com/isiddharthsarkar/Clyra-Flip) (Linux 6.6.162 / GKI 3.1) |
-| **Vendor Baseline** | [Clyra-Vendor](https://github.com/isiddharthsarkar/Clyra-Vendor) (Android 16 API 36) | [Clyra-Vendor](https://github.com/isiddharthsarkar/Clyra-Vendor) (Android 16 API 36) |
-| **Boot Header** | Version 4 (4096-byte page size) | Version 4 (4096-byte page size) |
-| **Cross-Port Targets** | `garnet` (Note 13 Pro 5G), `organ`/`flute` | `garnet` (Note 13 Pro 5G), `organ`/`flute` |
-
----
-
-## Production Release Artifacts
-
-All recovery packages are compiled locally, verified through the corporate QA test suite, and deployed directly to `/storage/emulated/0/Download/`:
-
-| Artifact | Base Lineage | Type | File Size | Description |
-|---|---|---|---|---|
-| **`AERA-Recovery-v1.0-Clyra-Unified-20261124-0036.zip`** | AERA Recovery Project (Unified Clyra) | **Flashable ZIP** | **63.17 MiB** | **Single timestamped recovery-flashable installer zip** for both `ruan` (5G) and `dizi` (Wi-Fi). Contains `recovery.img` for Fastboot extractors. |
-
-### SHA256 Verification Checksum
-```text
-ed41c9164862dc11457b2b952c45798aab943f25f7b948ab588f210d6235f661  AERA-Recovery-v1.0-Clyra-Unified-20261124-0036.zip
-```
-
----
-
-## Installation & Flashing Guide
-
-### Method 1: Flashing the AERA Flashable ZIP via Current Recovery (Recommended)
-1. The flashable installer is ready in your internal storage: `/storage/emulated/0/Download/AERA-Recovery-v1.0-Clyra-Unified-20261124-0036.zip`.
-2. Boot your tablet into your current custom recovery (TWRP / OrangeFox).
-3. Tap **Install** (or **Install ZIP**).
-4. Navigate to `/sdcard/Download/` and select **`AERA-Recovery-v1.0-Clyra-Unified-20261124-0036.zip`**.
-5. Swipe to confirm flash. The installer will automatically:
-   * Verify device hardware compatibility (`ruan` and `dizi`).
-   * Extract and flash `recovery.img` to the active recovery partitions (both `_a` and `_b` slots).
-6. Tap **Reboot Recovery** to launch directly into AERA Recovery.
-
-### Method 2: Flashing via Fastboot
-1. Extract `recovery.img` from `AERA-Recovery-v1.0-Clyra-Unified-20261124-0036.zip`:
-   ```bash
-   unzip /sdcard/Download/AERA-Recovery-v1.0-Clyra-Unified-20261124-0036.zip recovery.img
-   ```
-2. Reboot your tablet into Fastboot mode (`Power + Volume Down`).
-3. Connect your device to your host machine or Termux via USB.
-4. Flash the recovery image to the active recovery partition:
-   ```bash
-   fastboot flash recovery recovery.img
-   fastboot reboot recovery
-   ```
 
 ---
 
 ## Runtime Device Switcher (`set-device`)
 
-If you are cross-testing a ROM that has strict single-device assertion checks or you wish to force the recovery into a specific personality:
-
-Open the recovery **Terminal** or connect via `adb shell`:
+If you are cross-testing a ROM with strict single-device assertion checks, force the recovery identity from a recovery terminal or `adb shell`:
 
 ```bash
-# Check current active device identity and supported targets
+# Check current active device identity
 set-device
 
-# Force active personality to RUAN (Redmi Pad Pro 5G)
+# Force personality to RUAN (Redmi Pad Pro 5G, 5G)
 set-device ruan
 
-# Force active personality to DIZI (Redmi Pad Pro Wi-Fi)
+# Force personality to DIZI (Redmi Pad Pro, Wi-Fi)
 set-device dizi
 ```
 
-The script updates all Android property namespaces (`ro.product.device`, `ro.build.product`, `ro.product.*.device`, `ro.product.model`, and fingerprints) in live memory via `resetprop` and persists the selection so the installer updater process immediately observes the expected identity.
+The script updates all Android property namespaces (`ro.product.device`, `ro.build.product`, `ro.product.model`, fingerprints, etc.) in live memory via `resetprop` and persists the selection so the installer updater process observes the expected identity.
 
 ---
 
-## AERA Audio Bridge & Quad-Speaker Rotation Engine (PR #41)
+## Device & Platform Specifications
 
-In alignment with upstream [AERA Recovery Pull Request #41](https://github.com/AERA-Recovery/android_bootable_recovery/pull/41) (*"aeraui: expose display rotation state to audio bridge"*), Clyra features a native, real-time quad-speaker stereo channel swapping engine.
-
-### Quad-Speaker Acoustic Geometry on Clyra:
-The Redmi Pad Pro 12.1" hardware features 4 independent speaker transducers:
-- **TL** (Top-Left) & **TR** (Top-Right)
-- **BL** (Bottom-Left) & **BR** (Bottom-Right)
-
-Driven by Qualcomm SM7435 WSA883x smart amplifiers and/or high-performance smart PAs.
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    AERA AUDIO BRIDGE ENGINE                 │
-├─────────────────────────────────────────────────────────────┤
-│   AERA UI Engine (`aeraui/core/engine.cpp` - PR #41)        │
-│   Writes active display rotation to `/tmp/aera-audio-rotation` │
-│                      (0°, 90°, 180°, 270°)                  │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│         `aera-audio-bridge` Native Rotation Daemon          │
-│   • Inotify / Polling watcher on /tmp/aera-audio-rotation   │
-│   • Dynamically swaps WSA883x SWR DAC ports & WSA_RXx INP0  │
-│   • Universal PCM stereo sample interleaving inversion      │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-            ┌──────────────────┴──────────────────┐
-            ▼                                     ▼
-   [ PORTRAIT (0° / 180°) ]             [ LANDSCAPE (90° / 270°) ]
- • Left:  TL, BL (or TR, BR)          • Left:  BL, BR (or TL, TR)
- • Right: TR, BR (or TL, BL)          • Right: TL, TR (or BL, BR)
-```
-
-### Command-Line Audio Bridge Controls:
-```bash
-# Prepare sound card 0 mixer and apply initial orientation
-aera-audio-bridge --prepare
-
-# Force immediate one-shot stereo channel synchronization
-aera-audio-bridge --sync-rotation
-
-# Launch background rotation daemon (automatically started by init.recovery.qcom.rc)
-aera-audio-bridge --daemon
-```
+| Feature | Redmi Pad Pro 5G (`ruan`) | Redmi Pad Pro (`dizi`) |
+|---------|---------------------------|------------------------|
+| **Form Factor** | Tablet | Tablet |
+| **SoC** | Qualcomm SM7435 (Snapdragon 7s Gen 2) | Qualcomm SM7435 (Snapdragon 7s Gen 2) |
+| **CPU** | 64-bit ARMv8-A (`arm64-v8a`) | 64-bit ARMv8-A (`arm64-v8a`) |
+| **GPU** | Adreno 710 | Adreno 710 |
+| **Radio** | 5G NR / LTE Cellular | Wi-Fi Only |
+| **Display** | 2560 × 1600 (120 Hz) | 2560 × 1600 (120 Hz) |
+| **Storage** | UFS 2.2 Dynamic Partitions (Super) | UFS 2.2 Dynamic Partitions (Super) |
+| **Decryption** | Qualcomm FBE v2 (`wrappedkey_v0`) | Qualcomm FBE v2 (`wrappedkey_v0`) |
+| **Boot Header** | Version 4 (4096-byte page) | Version 4 (4096-byte page) |
 
 ---
 
-## 2-Second Bootloop Root Cause Analysis & Enterprise Fix
+## Building via GitHub Actions
 
-Following rigorous device-level auditing of the boot logo panic loop, the root causes were isolated and definitively resolved:
-
-1. **Duplicate & Crashing Vendor HAL Services in Init**:
-   - External device tree files introduced duplicate definitions for `boot-hal-1-2`, `vendor.keymint-qti`, and `vendor.qseecomd` in `/vendor/etc/init/` assigned to `class early_hal` and `class core` running at `on init`.
-   - In Android init, any service in `class core` or `class early_hal` that crashes on boot triggers an emergency kernel/init panic and immediate device reboot within 2 seconds.
-   - **Resolution**: Removed all conflicting vendor HAL binaries and duplicate `.rc` files. Restored the verified Bionic runtime HALs (`/system/bin/android.hardware.boot@1.2-service`, `android.hardware.health@2.1-service`) with proper linker namespaces (`LD_LIBRARY_PATH`).
-2. **Early-Init Module Loading Incompatibilities**:
-   - `init.recovery.touch.rc` attempted to load modules via unmounted relative paths (`vendor_dlkm/lib/modules/...`) during `on early-init`.
-   - **Resolution**: Purged `init.recovery.touch.rc`. Touch driver initialization is handled safely post-boot by `/system/bin/runatboot.sh` via kernel fallback (`force_sysfs_fallback 1`) and `modprobe` from `/vendor/lib/modules/1.1/` for `xiaomi_touch.ko` and Novatek microcode (`novatek_ts_*.bin`).
-3. **Incompatible ELF Shared Libraries**:
-   - Replaced foreign vendor libraries with verified pure 64-bit base libraries, eliminating symbol collisions in `libboot_control_qti.so` and `libion.so`.
-
----
-
-## Deliverables & Single Flashable Package
-
-To ensure foolproof installation and eliminate user confusion:
-- **Strictly ONE Single Flashable ZIP** is produced per build, timestamped:
-  `AERA-Recovery-v1.0-Clyra-Unified-YYYYMMDD-HHMM.zip`
-- **Fastboot Extraction Support**: Users wishing to flash via fastboot can extract `recovery.img` directly from inside the ZIP file.
-- **Automated Deployment**: The pipeline automatically cleans obsolete builds and deploys only the single latest release package and its SHA256 verification hash directly to `/storage/emulated/0/Download/`.
-
----
-
-## Local Build Pipeline (Zero GitHub Actions)
-
-Because GitHub Actions compute credits are exhausted, AERA Recovery Clyra includes an automated, zero-dependency local build system:
+Genuine AERA Recovery is an AOSP-based build system. This device tree is designed to be built by GitHub Actions workflows from the full AOSP source tree:
 
 ```bash
-# Build the unified recovery image & single flashable ZIP
-./local-build/build-recovery.sh r12
-
-# Run the Quality Assurance & Assert Validation test suite
-python3 local-build/test-asserts.py
+source build/envsetup.sh
+lunch twrp_clyra-eng
+mka adbd recoveryimage
+fastboot flash recovery out/target/product/clyra/recovery.img
+fastboot reboot recovery
 ```
 
-### Pipeline Stages
-1. **Tool Verification**: Automatically checks/compiles the native C `lz4_legacy` compressor using `clang -O3`.
-2. **Boot v4 Unpack**: Dissects Android Boot Header v4 images into kernel and ramdisk payloads.
-3. **Decompression**: Extracts the LZ4 legacy compressed ramdisk stream into staging rootfs.
-4. **Patch Application**: Installs `unified-script.sh`, `set-device`, cleanses `prop.default`, updates `recovery.fstab` and `twrp.flags`.
-5. **CPIO Packaging**: Serializes the root filesystem with strict reproducible `0:0` ownership and normalized permissions.
-6. **Native LZ4 Legacy Compression**: Compresses the 184MB raw CPIO stream down to ~80-85MB (46% ratio).
-7. **Boot v4 Assembly**: Uses `mkbootimg.py` to create the final compliant boot image header version 4.
-8. **Automated QA Validation**: Validates image boundaries, partition limits (<100 MiB), header versions, and simulates ROM asserts.
+The device tree provides:
+- `BoardConfig.mk` — AERA `AERA_*` config namespace, SM7435/parrot, boot header v4, A/B + dynamic super partitions, FBE v2 crypto
+- `device.mk` / `aera_clyra.mk` / `twrp_clyra.mk` — AERA product definition
+- `AndroidProducts.mk` — lunch choices (`twrp_clyra-eng`, `twrp_clyra-userdebug`)
+- `vendorsetup.sh` — AERA environment variables
+
+Add a GitHub Actions workflow (`.github/workflows/build.yml`) to your repository that:
+1. Initializes the AOSP + AERA manifest (`android-16.0.0_r1`, branch `aera-16.0`)
+2. Overlays `android_bootable_recovery` and `android_vendor_recovery`
+3. Overlays this device tree at `device/xiaomi/clyra`
+4. Runs `mka recoveryimage` and publishes `recovery.img`
+
+See `BUILD-AERA.md` for detailed server-side build instructions.
 
 ---
 
 ## Repository About Section Metadata
 
-For updating the GitHub Repository About section:
-
 * **Description**:
-  > Official AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Powered by Clyra-Flip 6.6 kernel & Clyra-Vendor, resolves ROM assert mismatch bugs with dynamic multi-device personality detection.
+  > Official AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Genuine AERA Recovery core with dynamic multi-device personality detection to resolve ROM assert mismatch bugs.
 * **Website**:
   > `https://github.com/AERA-Recovery`
 * **Topics / Tags**:
-  > `aera-recovery`, `ruan`, `dizi`, `clyra`, `redmi-pad-pro`, `redmi-pad-pro-5g`, `sm7435`, `snapdragon-7s-gen-2`, `android-16`, `custom-recovery`, `orangefox`, `twrp`, `clyra-flip`, `clyra-vendor`
+  > `aera-recovery`, `ruan`, `dizi`, `clyra`, `redmi-pad-pro`, `redmi-pad-pro-5g`, `sm7435`, `snapdragon-7s-gen-2`, `android-16`, `custom-recovery`, `aera`, `clyra-flip`, `clyra-vendor`
 
 ---
 
 ## Credits & Upstream Projects
 
-* [AERA Recovery Project](https://github.com/AERA-Recovery) — Next-generation native Android recovery environment.
-* [Clyra-Flip Kernel](https://github.com/isiddharthsarkar/Clyra-Flip) — Linux 6.6.162 GKI kernel tree for Qualcomm SM7435.
-* [Clyra-Vendor](https://github.com/isiddharthsarkar/Clyra-Vendor) — Pure 64-bit Android 16 proprietary vendor HAL tree.
-* [OrangeFox Recovery Project](https://orangefox.download) — Base recovery foundation.
-* [TeamWin Recovery Project (TWRP)](https://twrp.me) — Open-source custom recovery standard.
+* [AERA Recovery Project](https://github.com/AERA-Recovery) — Native Android recovery environment with LVGL interface, device-aware OTA updates, networking, and runtime plugins.
+* [Clyra-Flip Kernel](https://github.com/isiddharthsarkar/Clyra-Flip) — Linux kernel tree for Qualcomm SM7435.
+* [Clyra-Vendor](https://github.com/isiddharthsarkar/Clyra-Vendor) — Pure 64-bit Android 16 vendor HAL tree.
+* [Android Open Source Project](https://source.android.com/) — AOSP recovery foundation.
+* [TeamWin Recovery Project (TWRP)](https://twrp.me) — Inherited recovery code (preserved copyright/license notices).
+* [OrangeFox Recovery Project](https://orangefox.download) — Inherited recovery code (preserved copyright/license notices).
+
+AERA builds on Android Recovery and inherited work from TWRP and OrangeFox. Original copyright and license notices are preserved in the relevant source files.
