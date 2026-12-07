@@ -219,11 +219,26 @@ jobs:
           mka recoveryimage -j$(nproc)
         shell: bash
 
+      - name: Package AERA recovery image
+        if: success()
+        run: |
+          cd aosp
+          IMG=out/target/product/clyra/recovery.img
+          [ -f "$IMG" ] || { echo "recovery.img not found"; exit 1; }
+          mkdir -p ../artifacts
+          # AERA release naming: AERA-R1.0-... prefix (see AERA vendor README)
+          OUT=../artifacts/AERA-R1.0-Clyra-Unified-recovery.img
+          cp "$IMG" "$OUT"
+          cd ../artifacts
+          sha256sum AERA-R1.0-Clyra-Unified-recovery.img \
+            > AERA-R1.0-Clyra-Unified-recovery.img.sha256
+          cat AERA-R1.0-Clyra-Unified-recovery.img.sha256
+          ls -lh
+
       - name: Publish recovery image artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: aera-recovery-clyra-${{ env.KERNEL_SOURCE }}
-          path: |
-            aosp/out/target/product/clyra/recovery.img
+          name: AERA-R1.0-Clyra-Unified-${{ env.KERNEL_SOURCE }}
+          path: artifacts/*
           retention-days: 30

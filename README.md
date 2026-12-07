@@ -101,7 +101,9 @@ Add a GitHub Actions workflow (`.github/workflows/build.yml`) to your repository
 1. Initializes the AOSP + AERA manifest (`android-16.0.0_r1`, branch `aera-16.0`)
 2. Overlays `android_bootable_recovery` and `android_vendor_recovery`
 3. Overlays this device tree at `device/xiaomi/clyra`
-4. Runs `mka recoveryimage` and publishes `recovery.img`
+4. Runs `mka recoveryimage` and publishes the image
+
+The image is published as **`AERA-R1.0-Clyra-Unified-recovery.img`** (AERA release naming, `AERA-R1.0-...` prefix) together with its SHA256 checksum, as the workflow artifact `AERA-R1.0-Clyra-Unified-<kernel-source>`.
 
 See `BUILD-AERA.md` for detailed server-side build instructions.
 
