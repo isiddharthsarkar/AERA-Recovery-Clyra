@@ -79,9 +79,9 @@ The script updates all Android property namespaces (`ro.product.device`, `ro.bui
 
 ---
 
-## Building via GitHub Actions
+## Building from source (AOSP)
 
-Genuine AERA Recovery is an AOSP-based build system. This device tree is designed to be built by GitHub Actions workflows from the full AOSP source tree:
+Genuine AERA Recovery is an AOSP-based build system:
 
 ```bash
 source build/envsetup.sh
@@ -97,25 +97,11 @@ The device tree provides:
 - `AndroidProducts.mk` — lunch choices (`twrp_clyra-eng`, `twrp_clyra-userdebug`)
 - `vendorsetup.sh` — AERA environment variables
 
-Add a GitHub Actions workflow (`.github/workflows/build.yml`) to your repository that:
-1. Initializes the AOSP + AERA manifest (`repo init -u https://github.com/AERA-Recovery/android_manifest.git -b aera-16.0`)
-2. Syncs the source (`repo sync -c --force-sync --no-clone-bundle --no-tags`)
-3. Overlays this device tree at `device/xiaomi/clyra`
-4. Runs `lunch twrp_clyra-eng && mka adbd recoveryimage` and publishes the image
-
-The included workflow is split into small isolated jobs so a failure points at one stage:
-
-| Job | Purpose |
-|-----|---------|
-| `1/3 kernel-image` | Resolve the kernel Image (Clyra-Flip latest release, or noble6 prebuilt) |
-| `2/3 build-recovery` | `repo init`/`sync`, device tree overlay, `lunch`, `mka adbd recoveryimage`, package |
-| `3/3 verify-image` | Check `ANDROID!` magic, boot header v4, <100 MiB, SHA256 |
-
-Build logs and a disk report are uploaded even when a job fails (see `logs/build-failed.md` for the run history and root causes).
-
-The image is published as **`AERA-R1.0-Clyra-Unified-recovery.img`** (AERA release naming, `AERA-R1.0-...` prefix) together with its SHA256 checksum, as the workflow artifact `AERA-R1.0-Clyra-Unified-<kernel-source>`.
-
-See `BUILD-AERA.md` for detailed server-side build instructions.
+> The AOSP build workflow was removed from this repository: a full AOSP sync does
+> not fit the disk of a standard GitHub-hosted runner. Use the **port pipeline**
+> below to produce a recovery image, or build on a server with a large disk
+> (see `BUILD-AERA.md`). The run history and root causes are recorded in
+> `logs/build-failed.md`.
 
 ---
 
@@ -141,8 +127,8 @@ The port:
    `aera-audio-bootstrap`, `runatboot.sh`, `pre_rom_flash.sh`,
    `recovery.fstab`, `twrp.flags`, Novatek touch firmware),
 4. repacks the boot image (header v4, same geometry as the donor) as
-   **`AERA-R1.0-Clyra-Unified-recovery.img`** and verifies magic, header
-   version and the 100 MiB partition limit.
+   **`AERA-Official-R1.0-RUAN-DIZI-v1.0.0-<build date>-recovery.img`** and
+   verifies magic, header version and the 100 MiB partition limit.
 
 Install the result in two steps: flash the Clyra-Flip AnyKernel zip (boot
 kernel), then flash the ported recovery image to the recovery partition.
@@ -165,7 +151,7 @@ donor; `dada` (Xiaomi 15) is the fallback if peridot's build disappears.
 Run locally with:
 
 ```bash
-port/port-aera.sh <donor.zip|donor.img|url> <clyra-flip-kernel.zip|url> out/AERA-R1.0-Clyra-Unified-recovery.img
+port/port-aera.sh <donor.zip|donor.img|url> <clyra-flip-kernel.zip|url> out/AERA-Official-R1.0-RUAN-DIZI-v1.0.0-20261207-recovery.img
 ```
 
 > Porting reuses the donor's recovery binaries and vendor HALs, so some

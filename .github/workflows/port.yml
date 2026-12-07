@@ -25,6 +25,10 @@ on:
         options:
           - 'false'
           - 'true'
+      release_version:
+        description: 'Release version name/number used in the image name'
+        required: false
+        default: 'v1.0.0'
 
 permissions:
   contents: read
@@ -32,6 +36,14 @@ permissions:
 concurrency:
   group: aera-port-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  # Image naming:
+  #   AERA-Official-<build number>-<device name>-<release version>-<build date>-recovery.img
+  # e.g. AERA-Official-R1.0-RUAN-DIZI-v1.0.0-20261207-recovery.img
+  AERA_BUILD_NUMBER: R1.0
+  DEVICE_NAME: RUAN-DIZI
+  RELEASE_VERSION: ${{ github.event.inputs.release_version || 'v1.0.0' }}
 
 jobs:
   port:
@@ -74,31 +86,35 @@ jobs:
           ls -lh work/kernel.zip
 
       - name: Port AERA recovery to Clyra
+        id: port
         run: |
           set -o pipefail
           chmod +x port/port-aera.sh
           mkdir -p artifacts
+          IMG="AERA-Official-${AERA_BUILD_NUMBER}-${DEVICE_NAME}-${RELEASE_VERSION}-$(date -u +%Y%m%d)-recovery.img"
+          echo "Output image: $IMG"
+          echo "IMG=$IMG" >> "$GITHUB_OUTPUT"
           WORK_DIR="$PWD/work/stage" \
             PORT_WITH_KERNEL="${{ inputs.with_kernel }}" \
             ./port/port-aera.sh \
               "${{ inputs.donor_zip_url }}" \
               work/kernel.zip \
-              artifacts/AERA-R1.0-Clyra-Unified-recovery.img \
+              "artifacts/$IMG" \
             2>&1 | tee port.log
 
       - name: Write checksum
         if: success()
         run: |
           cd artifacts
-          sha256sum AERA-R1.0-Clyra-Unified-recovery.img \
-            > AERA-R1.0-Clyra-Unified-recovery.img.sha256
-          cat AERA-R1.0-Clyra-Unified-recovery.img.sha256
+          IMG="${{ steps.port.outputs.IMG }}"
+          sha256sum "$IMG" > "$IMG.sha256"
+          cat "$IMG.sha256"
 
       - name: Upload ported recovery image and log
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: AERA-R1.0-Clyra-Unified-ported-${{ github.run_id }}
+          name: AERA-Official-${{ env.AERA_BUILD_NUMBER }}-${{ env.DEVICE_NAME }}-${{ env.RELEASE_VERSION }}-${{ github.run_id }}
           path: |
             artifacts/*
             port.log
