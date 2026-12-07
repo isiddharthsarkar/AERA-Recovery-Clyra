@@ -4,7 +4,7 @@ To update the GitHub repository settings for [AERA-Recovery-Clyra](https://githu
 
 ## 1. Description
 ```text
-Official AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Genuine AERA Recovery core (android_bootable_recovery aera-16.0) with dynamic multi-device personality detection to resolve ROM assert mismatch bugs.
+Unofficial AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Genuine AERA Recovery core (android_bootable_recovery aera-16.0) with dynamic multi-device personality detection to resolve ROM assert mismatch bugs.
 ```
 
 ## 2. Website URL

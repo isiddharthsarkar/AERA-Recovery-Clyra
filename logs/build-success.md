@@ -23,4 +23,18 @@ Log of successful GitHub Actions runs for the AERA Recovery Clyra workflows
 
 ---
 
+## Run 47903655409 - 2026-12-07 (37s)
+
+- Workflow: `port.yml` (Port AERA Recovery to Clyra)
+- Commit: `55c44b9`
+- Trigger: workflow_dispatch
+- Run: https://github.com/isiddharthsarkar/AERA-Recovery-Clyra/actions/runs/47903655409
+- Donor: POCO F6 (`peridot`) AERA R1.0 recovery
+- Output: `AERA-Official-R1.0-RUAN-DIZI-v1.0.0-20261207-recovery.img`
+  (82 MiB, boot header v4, within the 100 MiB recovery partition)
+- Artifact: `AERA-Official-R1.0-RUAN-DIZI-v1.0.0-47903655409`
+- Note: validates the AERA-Official-<build>-<device>-<version>-<date> naming.
+
+---
+
 See [build-failed.md](build-failed.md) for failure logs and root causes.

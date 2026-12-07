@@ -127,7 +127,7 @@ The port:
    `aera-audio-bootstrap`, `runatboot.sh`, `pre_rom_flash.sh`,
    `recovery.fstab`, `twrp.flags`, Novatek touch firmware),
 4. repacks the boot image (header v4, same geometry as the donor) as
-   **`AERA-Official-R1.0-RUAN-DIZI-v1.0.0-<build date>-recovery.img`** and
+   **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<build date>-recovery.img`** and
    verifies magic, header version and the 100 MiB partition limit.
 
 Install the result in two steps: flash the Clyra-Flip AnyKernel zip (boot
@@ -151,7 +151,7 @@ donor; `dada` (Xiaomi 15) is the fallback if peridot's build disappears.
 Run locally with:
 
 ```bash
-port/port-aera.sh <donor.zip|donor.img|url> <clyra-flip-kernel.zip|url> out/AERA-Official-R1.0-RUAN-DIZI-v1.0.0-20261207-recovery.img
+port/port-aera.sh <donor.zip|donor.img|url> <clyra-flip-kernel.zip|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-20261207-recovery.img
 ```
 
 > Porting reuses the donor's recovery binaries and vendor HALs, so some
@@ -169,7 +169,7 @@ The full repository about section (build summary, components, and legend) is pub
 * **[`ABOUT.md`](ABOUT.md)** — Markdown version: description, website, topics/tags, and key highlights for the GitHub repository About / social preview.
 
 **Quick reference:**
-* **Description**: Official AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Genuine AERA Recovery core (`android_bootable_recovery` aera-16.0) with dynamic multi-device personality detection to resolve ROM assert mismatch bugs.
+* **Description**: Unofficial AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Genuine AERA Recovery core (`android_bootable_recovery` aera-16.0) with dynamic multi-device personality detection to resolve ROM assert mismatch bugs.
 * **Website**: `https://github.com/AERA-Recovery`
 * **Topics / Tags**: `aera-recovery`, `ruan`, `dizi`, `clyra`, `redmi-pad-pro`, `redmi-pad-pro-5g`, `sm7435`, `snapdragon-7s-gen-2`, `android-16`, `custom-recovery`, `aera`, `clyra-flip`, `clyra-vendor`, `qualcomm-parrot`
 
