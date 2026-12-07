@@ -70,11 +70,15 @@ jobs:
 
       - name: Download latest Clyra-Flip kernel Image
         if: env.KERNEL_SOURCE == 'clyra'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           cd aera-device-clyra
           mkdir -p kernel-image
-          ASSET_URL=$(curl -fsSL "https://api.github.com/repos/isiddharthsarkar/Clyra-Flip/releases/latest" | python3 -c '
+          ASSET_URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/isiddharthsarkar/Clyra-Flip/releases/latest" | python3 -c '
           import json, sys
           d = json.load(sys.stdin)
           print("Latest Clyra-Flip release:", d.get("tag_name"), file=sys.stderr)

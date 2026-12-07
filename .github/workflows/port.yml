@@ -41,12 +41,16 @@ jobs:
 
       - name: Resolve Clyra-Flip kernel
         id: kernel
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p work
           URL="${{ inputs.kernel_zip_url }}"
           if [ -z "$URL" ]; then
-            URL=$(curl -fsSL "https://api.github.com/repos/isiddharthsarkar/Clyra-Flip/releases/latest" | python3 -c '
+            URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/isiddharthsarkar/Clyra-Flip/releases/latest" | python3 -c '
           import json, sys
           d = json.load(sys.stdin)
           print("Latest Clyra-Flip release:", d.get("tag_name"), file=sys.stderr)
