@@ -4,7 +4,7 @@
   <img src="https://img.shields.io/badge/AERA%20Recovery-v1.0--Clyra-FF5722?style=for-the-badge&logo=android&logoColor=white" alt="AERA Recovery" />
   <img src="https://img.shields.io/badge/Android-16%20(API%2036)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 16" />
   <img src="https://img.shields.io/badge/Architecture-Pure%2064--Bit%20(arm64)-8A2BE2?style=for-the-badge&logo=arm&logoColor=white" alt="Pure 64-Bit" />
-  <img src="https://img.shields.io/badge/Kernel-6.6--Clyra--Flip-blue?style=for-the-badge&logo=linux&logoColor=white" alt="Kernel 6.6" />
+  <img src="https://img.shields.io/badge/Kernel-6.6.192--Clyra--Flip-blue?style=for-the-badge&logo=linux&logoColor=white" alt="Kernel 6.6.192 Clyra-Flip" />
   <img src="https://img.shields.io/badge/Platform-Qualcomm%20SM7435-D32F2F?style=for-the-badge&logo=qualcomm&logoColor=white" alt="Qualcomm SM7435" />
   <img src="https://img.shields.io/badge/Device%20Target-RUAN%20%26%20DIZI%20Unified-00ACC1?style=for-the-badge" alt="Unified Target" />
   <img src="https://img.shields.io/badge/Build-GitHub%20Actions-success?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions" />
@@ -75,6 +75,7 @@ The script updates all Android property namespaces (`ro.product.device`, `ro.bui
 | **Storage** | UFS 2.2 Dynamic Partitions (Super) | UFS 2.2 Dynamic Partitions (Super) |
 | **Decryption** | Qualcomm FBE v2 (`wrappedkey_v0`) | Qualcomm FBE v2 (`wrappedkey_v0`) |
 | **Boot Header** | Version 4 (4096-byte page) | Version 4 (4096-byte page) |
+| **Kernel** | Clyra-Flip Linux 6.6.192 LTS (GKI 4.0) | Clyra-Flip Linux 6.6.192 LTS (GKI 4.0) |
 
 ---
 
@@ -123,7 +124,7 @@ The full repository about section (build summary, components, and legend) is pub
 ## Credits & Upstream Projects
 
 * [AERA Recovery Project](https://github.com/AERA-Recovery) — Native Android recovery environment with LVGL interface, device-aware OTA updates, networking, and runtime plugins.
-* [Clyra-Flip Kernel](https://github.com/isiddharthsarkar/Clyra-Flip) — Linux kernel tree for Qualcomm SM7435.
+* [Clyra-Flip Kernel](https://github.com/isiddharthsarkar/Clyra-Flip) — Linux 6.6.192 LTS kernel tree for Qualcomm SM7435 (GKI 4.0, Android 17).
 * [Clyra-Vendor](https://github.com/isiddharthsarkar/Clyra-Vendor) — Pure 64-bit Android 16 vendor HAL tree.
 * [Android Open Source Project](https://source.android.com/) — AOSP recovery foundation.
 * [TeamWin Recovery Project (TWRP)](https://twrp.me) — Inherited recovery code (preserved copyright/license notices).

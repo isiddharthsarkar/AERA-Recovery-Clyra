@@ -37,6 +37,16 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/system/etc/recovery.fstab:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/recovery.fstab \
     $(LOCAL_PATH)/recovery/root/system/etc/twrp.flags:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/twrp.flags
 
+# Clyra-Flip kernel configs — staged by CI workflow into the kernel source tree
+# (see .github/workflows/build.yml). Configs live in prebuilt/kernel-configs/.
+KERNEL_CONFIG_FILES := \
+    $(LOCAL_PATH)/prebuilt/kernel-configs/parrot_GKI.config \
+    $(LOCAL_PATH)/prebuilt/kernel-configs/ruan_GKI.config \
+    $(LOCAL_PATH)/prebuilt/kernel-configs/ruan_android17.config \
+    $(LOCAL_PATH)/prebuilt/kernel-configs/dizi_GKI.config \
+    $(LOCAL_PATH)/prebuilt/kernel-configs/dizi_android17.config \
+    $(LOCAL_PATH)/prebuilt/kernel-configs/debugfs.config
+
 PRODUCT_PACKAGES += \
     aera-audio-bridge \
     libaera_tinyalsa \

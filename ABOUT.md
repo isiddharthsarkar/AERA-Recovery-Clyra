@@ -46,5 +46,5 @@ Open `about.html` for the full structured breakdown of every component in the AE
 ### Key Highlights for Social Preview / About
 * **Genuine AERA Recovery Core** — Built on `android_bootable_recovery` (aera-16.0), not a renamed OrangeFox recovery.
 * **Unified Dual-Device Compatibility** — Eliminates the "This package is for ruan; device is dizi" assert error via the dynamic device personality engine.
-* **Kernel & Vendor Harmony** — Clyra-Flip Linux 6.6.162 + Clyra-Vendor pure 64-bit Android 16.
+* **Kernel & Vendor Harmony** — Clyra-Flip Linux 6.6.192 LTS (GKI 4.0) + Clyra-Vendor pure 64-bit Android 16.
 * **GitHub Actions Build** — AOSP-based build system; no local flashable-zip pipeline.

@@ -31,6 +31,13 @@ The real AERA device tree has been added under `device/xiaomi/clyra`:
 | `system.prop` / `vendor.prop` | Device properties |
 | `board-info.txt` | `require board=parrot|ruan|dizi|clyra` |
 | `Android.mk` / `Android.bp` | Soong/Blueprint module definitions |
+| `prebuilt/kernel-configs/` | Clyra-Flip kernel configs (parrot_GKI, ruan_GKI, dizi_GKI, *_android17, debugfs) |
+
+The Clyra-Flip kernel (**Linux 6.6.192 LTS, GKI 4.0**) is sourced from
+https://github.com/isiddharthsarkar/Clyra-Flip. The kernel Image is downloaded
+from Clyra-Flip releases during the CI build (not stored in git). Kernel config
+files are staged in `prebuilt/kernel-configs/` and copied into the kernel source
+tree by the GitHub Actions workflow.
 
 The recovery ramdisk files (kept from the Clyra tree, carrying the OrangeFox-inspired
 device-support ideas) live in `recovery/root/`:
@@ -71,7 +78,19 @@ git clone https://github.com/AERA-Recovery/android_vendor_recovery.git \
 
 # Clyra device tree (this repo)
 git clone <this-repo-url> device/xiaomi/clyra
+
+### Kernel (Clyra-Flip)
+
+The kernel Image is downloaded from Clyra-Flip releases by the CI workflow and
+placed at `device/xiaomi/clyra/prebuilt/kernel`. Kernel config files live in
+`device/xiaomi/clyra/prebuilt/kernel-configs/` and are staged into the kernel
+source tree during CI:
+
+```bash
+# Kernel configs are already in this repo under prebuilt/kernel-configs/
+# CI copies them into the kernel source tree before building.
 ```
+
 
 ### 3. Build
 

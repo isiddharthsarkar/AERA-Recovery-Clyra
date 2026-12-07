@@ -15,6 +15,12 @@ env:
   DEVICE_PATH: device/xiaomi/clyra
   LUNCH_TARGET: twrp_clyra-eng
 
+  # Clyra-Flip kernel (github.com/isiddharthsarkar/Clyra-Flip)
+  CLYRA_FLIP_REPO: https://github.com/isiddharthsarkar/Clyra-Flip
+  CLYRA_FLIP_KERNEL_VERSION: 6.6.192
+  CLYRA_FLIP_RELEASE_TAG: v1.0.1
+  CLYRA_FLIP_KERNEL_ZIP: clyra-flip-kernel-ruan-android17-${CLYRA_FLIP_KERNEL_VERSION}-Clyra-Flip.zip
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -34,8 +40,23 @@ jobs:
             git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
             lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev \
             libwxgtk3.0-gtk3-dev libxml2 libxml2-utils lzop pngcrush rsync \
-            schedtool squashfs-tools xsltproc zip zlib1g-dev \
+            schedtool squashfs-tools xsltproc zip zlib1g-dev unzip \
             openjdk-17-jdk repo
+
+      - name: Download Clyra-Flip kernel Image from release
+        run: |
+          cd aera-device-clyra
+          mkdir -p prebuilt
+          KERNEL_URL="${{ env.CLYRA_FLIP_REPO }}/releases/download/${{ env.CLYRA_FLIP_RELEASE_TAG }}/${{ env.CLYRA_FLIP_KERNEL_ZIP }}"
+          echo "Downloading kernel from: $KERNEL_URL"
+          curl -L -o clyra-flip-kernel.zip "$KERNEL_URL"
+          unzip -o clyra-flip-kernel.zip -d clyra-flip-extract
+          # AnyKernel3 zips contain the kernel Image in the root or in a device subdir
+          find clyra-flip-extract -name "Image" -o -name "Image.gz" -o -name "Image.gz-dtb" | head -5
+          cp $(find clyra-flip-extract -name "Image" | head -1) prebuilt/kernel
+          chmod 0644 prebuilt/kernel
+          ls -lh prebuilt/kernel
+          rm -rf clyra-flip-extract clyra-flip-kernel.zip
 
       - name: Initialize AOSP + AERA manifest
         run: |
@@ -64,11 +85,21 @@ jobs:
           git clone https://github.com/AERA-Recovery/android_vendor_recovery.git \
                     -b ${{ env.AERA_MANIFEST_BRANCH }} vendor/aera
 
-      - name: Overlay Clyra device tree
+      - name: Overlay Clyra device tree (with kernel configs)
         run: |
           cd aosp
           rm -rf ${{ env.DEVICE_PATH }}
           cp -r ../aera-device-clyra ${{ env.DEVICE_PATH }}
+
+      - name: Stage Clyra-Flip kernel configs into kernel source tree
+        run: |
+          cd aosp
+          # The kernel configs are needed if the kernel is built from source.
+          # They are staged here for reference and for any future source build.
+          mkdir -p kernel/xiaomi/ruan/arch/arm64/configs/vendor
+          cp ${{ env.DEVICE_PATH }}/prebuilt/kernel-configs/*.config \
+             kernel/xiaomi/ruan/arch/arm64/configs/vendor/
+          ls -la kernel/xiaomi/ruan/arch/arm64/configs/vendor/
 
       - name: Load build environment
         run: |

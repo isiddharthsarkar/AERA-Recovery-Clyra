@@ -37,7 +37,21 @@ QCOM_BOARD_PLATFORMS += sm7435
 BOARD_USES_QCOM_HARDWARE := true
 TARGET_USES_QCOM_BSP := true
 
-# Kernel — boot image header v4
+# Kernel — Clyra-Flip (https://github.com/isiddharthsarkar/Clyra-Flip)
+# Linux 6.6.192 LTS, Android 17 / GKI 4.0, Qualcomm SM7435 (parrot)
+TARGET_KERNEL_SOURCE := https://github.com/isiddharthsarkar/Clyra-Flip
+TARGET_KERNEL_VERSION := 6.6.192
+TARGET_KERNEL_CONFIG := \
+    gki_defconfig \
+    vendor/parrot_GKI.config \
+    vendor/ruan_GKI.config \
+    vendor/ruan_android17.config \
+    vendor/debugfs.config
+
+# Kernel config files are staged in prebuilt/kernel-configs/ and copied
+# into the kernel source tree during the build by the GitHub Actions workflow.
+# The kernel Image (prebuilt/kernel) is downloaded from Clyra-Flip releases
+# and is not stored in git.
 BOARD_KERNEL_PAGESIZE := 4096
 TARGET_KERNEL_ARCH := arm64
 TARGET_KERNEL_HEADER_ARCH := arm64
@@ -47,7 +61,9 @@ BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
 BOARD_MKBOOTIMG_ARGS += --pagesize $(BOARD_KERNEL_PAGESIZE)
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
+# Populated by CI workflow from Clyra-Flip release assets
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
+BOARD_KERNEL_SEPARATED_DTBO := true
 
 # A/B with recovery partition
 AB_OTA_UPDATER := true
