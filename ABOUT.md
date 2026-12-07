@@ -2,17 +2,17 @@
 
 To update the GitHub repository settings for [AERA-Recovery-Clyra](https://github.com/isiddharthsarkar/AERA-Recovery-Clyra):
 
-### 1. Description
+## 1. Description
 ```text
-Official AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Powered by Clyra-Flip 6.6 kernel & Clyra-Vendor, resolves ROM assert mismatch bugs with dynamic multi-device personality detection.
+Official AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Genuine AERA Recovery core (android_bootable_recovery aera-16.0) with dynamic multi-device personality detection to resolve ROM assert mismatch bugs.
 ```
 
-### 2. Website URL
+## 2. Website URL
 ```text
 https://github.com/AERA-Recovery
 ```
 
-### 3. Topics / Tags
+## 3. Topics / Tags
 Copy and paste each tag into the GitHub repository topics field:
 * `aera-recovery`
 * `ruan`
@@ -24,15 +24,27 @@ Copy and paste each tag into the GitHub repository topics field:
 * `snapdragon-7s-gen-2`
 * `android-16`
 * `custom-recovery`
-* `orangefox`
-* `twrp`
+* `aera`
 * `clyra-flip`
 * `clyra-vendor`
 * `qualcomm-parrot`
 
+## 4. About Section (full detail)
+
+The complete about section is published as `about.html` in this repository, modeled on a structured build-components format:
+
+| Section | Contents |
+|---------|----------|
+| **Build** | Recovery product, version, platform, build type, target device |
+| **Build Components** | Recovery core, vendor, device tree, kernel, UI, audio bridge, personality engine, decryption, touch firmware, boot header, dynamic partitions |
+| **Legend** | SRC (source built) / BIN (prebuilt binary firmware) |
+
+Open `about.html` for the full structured breakdown of every component in the AERA Recovery Clyra image.
+
 ---
 
 ### Key Highlights for Social Preview / About
-* **Unified Dual-Device Compatibility**: Eliminates the "This package is for ruan; device is dizi" assert error permanently.
-* **Kernel & Vendor Harmony**: Fully synchronized with Clyra-Flip Linux 6.6.162 and Clyra-Vendor pure 64-bit Android 16 specs.
-* **Local Enterprise Build**: Zero dependence on exhausted GitHub Actions credits; includes an automated native build pipeline.
+* **Genuine AERA Recovery Core** — Built on `android_bootable_recovery` (aera-16.0), not a renamed OrangeFox recovery.
+* **Unified Dual-Device Compatibility** — Eliminates the "This package is for ruan; device is dizi" assert error via the dynamic device personality engine.
+* **Kernel & Vendor Harmony** — Clyra-Flip Linux 6.6.162 + Clyra-Vendor pure 64-bit Android 16.
+* **GitHub Actions Build** — AOSP-based build system; no local flashable-zip pipeline.

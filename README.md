@@ -106,14 +106,17 @@ See `BUILD-AERA.md` for detailed server-side build instructions.
 
 ---
 
-## Repository About Section Metadata
+## Repository About Section
 
-* **Description**:
-  > Official AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Genuine AERA Recovery core with dynamic multi-device personality detection to resolve ROM assert mismatch bugs.
-* **Website**:
-  > `https://github.com/AERA-Recovery`
-* **Topics / Tags**:
-  > `aera-recovery`, `ruan`, `dizi`, `clyra`, `redmi-pad-pro`, `redmi-pad-pro-5g`, `sm7435`, `snapdragon-7s-gen-2`, `android-16`, `custom-recovery`, `aera`, `clyra-flip`, `clyra-vendor`
+The full repository about section (build summary, components, and legend) is published as:
+
+* **[`about.html`](about.html)** — Structured build/components breakdown (Build table, Build Components table, Legend), modeled on a standard build-components format.
+* **[`ABOUT.md`](ABOUT.md)** — Markdown version: description, website, topics/tags, and key highlights for the GitHub repository About / social preview.
+
+**Quick reference:**
+* **Description**: Official AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Genuine AERA Recovery core (`android_bootable_recovery` aera-16.0) with dynamic multi-device personality detection to resolve ROM assert mismatch bugs.
+* **Website**: `https://github.com/AERA-Recovery`
+* **Topics / Tags**: `aera-recovery`, `ruan`, `dizi`, `clyra`, `redmi-pad-pro`, `redmi-pad-pro-5g`, `sm7435`, `snapdragon-7s-gen-2`, `android-16`, `custom-recovery`, `aera`, `clyra-flip`, `clyra-vendor`, `qualcomm-parrot`
 
 ---
 

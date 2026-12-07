@@ -1,0 +1,299 @@
+<!doctype html>
+<html>
+<head>
+	<meta http-equiv=Content-Type content="text/html; charset=us-ascii">
+	<style><!--
+/* Style Definitions */
+p, li, div
+	{margin:0in;
+	margin-bottom:.0001pt;
+	font-size:11.0pt;
+	font-family:"Calibri","sans-serif";}
+
+table.build {
+	border=0; 
+	padding=0;
+	font-size:11.0pt;
+	font-family:"Calibri","sans-serif";
+	}
+table.build th {
+	background:#8DB4E3;
+	text-align:left;
+	padding:.75pt 5pt .75pt 5pt;
+	height:18.75pt;
+	}
+
+table.build thsp {
+    background:#8de3bb;
+    text-align:left;
+    padding:.75pt 5pt .75pt 5pt;
+    height:18.75pt;
+}
+
+table.build td {
+	background:#DBEEF3;
+	padding:.75pt 5pt .75pt 5pt;
+	height:22.5pt; 
+	}
+
+table.component {
+	border=1; 
+	padding=0;
+	font-size:11.0pt;
+	font-family:"Calibri","sans-serif";
+	border-collapse: separate;
+  border-spacing: 1px;
+	border: 1px double gray; 
+	}
+table.component th {
+	background:#67B0F9;
+	padding:.75pt 5pt .75pt 5pt;
+	border: 1px double gray; 
+	}
+
+table.component thsp {
+    background:#679999;
+    padding:.75pt 5pt .75pt 5pt;
+    border: 1px double gray;
+    }
+table.component td {
+	background:#BDEDFF;
+	padding:.75pt 5pt .75pt 5pt;
+	height:22.5pt; 
+	border: 1px double gray;
+	}
+table.component tr.highlight>td  {
+	background:#EE9A4D;
+	}	
+
+table.legend {
+	border=1 double gray; 
+	padding=0;
+	font-size:11.0pt;
+	font-family:"Calibri","sans-serif";
+	border-collapse: separate;
+  border-spacing: 1px;
+	}
+table.legend td {
+	background:#BDEDFF;
+	padding:.75pt 5pt .75pt 5pt;
+	height:22.5pt; 
+	border: 0px;
+	}
+--></style>
+</head>
+<body>
+<p><b>Build:</b></p>
+<table class="build">
+	<tr>
+		
+            <th width="275" >Recovery Product</th>
+            <th width="367" >Version</th>
+            <th width="100" >Platform</th>
+            <th width="100" >Build Type</th>
+            
+            <th width="100" >Target Device</th>
+             
+        
+
+	</tr>
+	<tr>
+		<td>AERA Recovery Project — Clyra Unified</td>
+		<td>AERA Recovery v1.0-Clyra-Unified (aera-16.0)</td>
+		<td>Qualcomm SM7435 (Snapdragon 7s Gen 2 / parrot)</td>
+		<td>Official / Release</td>
+		<td>ruan &amp; dizi (Unified)</td>
+		
+	</tr>
+</table>
+<br/>
+
+<p><b>Build Components:</b></p>
+<table class="component" border=1>
+	<tr>
+		 
+            <th>Component</th>
+        
+		<th>Version / Label</th>
+		<th>Source / Path</th>
+		<th>Format</th>
+		
+	</tr>
+
+	<tr>
+		
+            
+            <td>AERA Recovery Core (android_bootable_recovery)</td>
+            
+        
+		<td>aera-16.0</td>
+		<td>github.com/AERA-Recovery/android_bootable_recovery</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>AERA Vendor Build Integration</td>
+            
+        
+		<td>aera-16.0</td>
+		<td>github.com/AERA-Recovery/android_vendor_recovery</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>Clyra Device Tree</td>
+            
+        
+		<td>device/xiaomi/clyra</td>
+		<td>github.com/isiddharthsarkar/AERA-Recovery-Clyra</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>Clyra-Flip Kernel</td>
+            
+        
+		<td>Linux 6.6.162 (GKI 3.1)</td>
+		<td>github.com/isiddharthsarkar/Clyra-Flip</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>Clyra-Vendor (Pure 64-bit HAL)</td>
+            
+        
+		<td>Android 16 (API 36)</td>
+		<td>github.com/isiddharthsarkar/Clyra-Vendor</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>AERA UI (aeraui, LVGL)</td>
+            
+        
+		<td>aera-16.0</td>
+		<td>android_bootable_recovery/aeraui</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>AERA Audio Bridge (Quad-Speaker, PR #41)</td>
+            
+        
+		<td>aera-16.0</td>
+		<td>audio/aera_audio_bridge.cpp</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>Dynamic Device Personality Engine</td>
+            
+        
+		<td>v1.0</td>
+		<td>recovery/root/system/bin/unified-script.sh</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>Runtime Device Switcher (set-device)</td>
+            
+        
+		<td>v1.0</td>
+		<td>recovery/root/system/bin/set-device</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>Qualcomm FBE v2 Decryption</td>
+            
+        
+		<td>wrappedkey_v0</td>
+		<td>vendor/qcom/opensource/commonsys/cryptfs_hw</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>Novatek Touch Firmware</td>
+            
+        
+		<td>BOE / CSOT panels</td>
+		<td>recovery/root/vendor/firmware/novatek_ts_*</td>
+		<td>BIN</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>Boot Image Header</td>
+            
+        
+		<td>Version 4 (4096-byte page)</td>
+		<td>BoardConfig.mk</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+	<tr>
+		
+            
+            <td>Dynamic Partitions (Super)</td>
+            
+        
+		<td>qti_dynamic_partitions</td>
+		<td>BoardConfig.mk</td>
+		<td>SRC</td>
+		
+ 	</tr>
+
+</table>
+
+<br/>
+
+<p><b>Legend:</b></p>
+<table class="legend" border=1>
+	<tr>
+		<td>*</td>
+		<td>Same as parent</td>
+	</tr>
+	<tr>
+		<td>SRC</td>
+		<td>Source built from AERA / AOSP / device tree</td>
+	</tr>
+	<tr>
+		<td>BIN</td>
+		<td>Prebuilt binary firmware (device-local)</td>
+	</tr>
+</table>
+
+</body></html>
