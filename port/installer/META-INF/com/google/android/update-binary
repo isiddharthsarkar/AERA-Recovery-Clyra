@@ -1,0 +1,65 @@
+#!/sbin/sh
+#
+# AERA Recovery Clyra - flashable recovery installer
+# Flashes recovery.img from this ZIP to the recovery partition(s).
+# Runs inside the recovery (TWRP/AERA compatible update-binary).
+#
+
+OUTFD=$2
+ZIPFILE=$3
+
+ui_print() {
+    echo "ui_print $1" >&$OUTFD
+    echo "ui_print" >&$OUTFD
+}
+
+abort() {
+    ui_print "ERROR: $1"
+    exit 1
+}
+
+ui_print "================================"
+ui_print " AERA Recovery Clyra Installer  "
+ui_print " ruan & dizi (Unified)          "
+ui_print "================================"
+
+[ -f "$ZIPFILE" ] || abort "ZIP file not found: $ZIPFILE"
+
+WORK=/tmp/aera-recovery-install
+rm -rf "$WORK"
+mkdir -p "$WORK"
+
+ui_print "- Extracting recovery.img..."
+unzip -o "$ZIPFILE" recovery.img -d "$WORK" || abort "could not extract recovery.img"
+[ -f "$WORK/recovery.img" ] || abort "recovery.img missing from ZIP"
+
+[ "$(head -c8 "$WORK/recovery.img")" = "ANDROID!" ] || abort "recovery.img is not an Android boot image"
+
+SLOT=$(getprop ro.boot.slot_suffix)
+FLASHED=0
+SEEN=""
+for part in \
+    "/dev/block/bootdevice/by-name/recovery${SLOT}" \
+    "/dev/block/by-name/recovery${SLOT}" \
+    /dev/block/bootdevice/by-name/recovery \
+    /dev/block/by-name/recovery \
+    /dev/block/bootdevice/by-name/recovery_a \
+    /dev/block/bootdevice/by-name/recovery_b
+do
+    [ -b "$part" ] || continue
+    REAL=$(readlink -f "$part" 2>/dev/null || echo "$part")
+    case " $SEEN " in
+        *" $REAL "*) continue ;;
+    esac
+    SEEN="$SEEN $REAL"
+    ui_print "- Flashing $part ..."
+    dd if="$WORK/recovery.img" of="$part" bs=4194304 || abort "dd failed on $part"
+    FLASHED=$((FLASHED + 1))
+done
+
+[ "$FLASHED" -gt 0 ] || abort "no recovery partition found"
+
+sync
+rm -rf "$WORK"
+ui_print "- Done. Reboot to recovery."
+exit 0
