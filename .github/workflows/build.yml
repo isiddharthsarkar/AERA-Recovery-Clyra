@@ -26,10 +26,10 @@ env:
   LUNCH_TARGET: twrp_clyra-eng
 
   # Clyra-Flip kernel (github.com/isiddharthsarkar/Clyra-Flip)
+  # The release asset name embeds the build hash and timestamp, so the
+  # workflow resolves the latest release asset dynamically via the API.
   CLYRA_FLIP_REPO: https://github.com/isiddharthsarkar/Clyra-Flip
   CLYRA_FLIP_KERNEL_VERSION: 6.6.192
-  CLYRA_FLIP_RELEASE_TAG: v1.0.1
-  CLYRA_FLIP_KERNEL_ZIP: clyra-flip-kernel-ruan-android17-6.6.192-Clyra-Flip.zip
 
   # Noble6 ruan sources (github.com/noble6/)
   NOBLE6_RUAN_KERNEL_REPO: https://github.com/noble6/kernel_xiaomi_ruan-6.6
@@ -97,17 +97,40 @@ jobs:
           git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_PREBUILT_BRANCH" "$NOBLE6_RUAN_KERNEL_PREBUILT_REPO" kernel-prebuilt
           ls -lh kernel-prebuilt/
 
-      - name: Download Clyra-Flip kernel Image from release
+      - name: Download latest Clyra-Flip kernel Image from release
         if: env.KERNEL_SOURCE == 'clyra'
         run: |
           cd aera-device-clyra
           mkdir -p prebuilt
-          KERNEL_URL="$CLYRA_FLIP_REPO/releases/download/$CLYRA_FLIP_RELEASE_TAG/$CLYRA_FLIP_KERNEL_ZIP"
-          echo "Downloading kernel from: $KERNEL_URL"
-          curl -L -o clyra-flip-kernel.zip "$KERNEL_URL"
+          # Resolve the newest ruan asset from the latest Clyra-Flip release.
+          ASSET_URL=$(curl -fsSL "https://api.github.com/repos/isiddharthsarkar/Clyra-Flip/releases/latest" | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          print("Latest Clyra-Flip release:", d.get("tag_name"), file=sys.stderr)
+          for a in d.get("assets", []):
+              if "ruan" in a["name"] and a["name"].endswith(".zip"):
+                  print(a["browser_download_url"])
+                  break
+          ')
+          if [ -z "$ASSET_URL" ]; then
+            echo "No ruan asset found in the latest Clyra-Flip release"; exit 1
+          fi
+          echo "Downloading kernel from: $ASSET_URL"
+          curl -L -o clyra-flip-kernel.zip "$ASSET_URL"
           unzip -o clyra-flip-kernel.zip -d clyra-flip-extract
-          find clyra-flip-extract -name "Image" -o -name "Image.gz" -o -name "Image.gz-dtb" | head -5
-          cp "$(find clyra-flip-extract -name 'Image' | head -1)" prebuilt/kernel
+          # AnyKernel3 zips may ship the kernel as Image, Image.ruan.android17, Image.gz, etc.
+          IMG=$(find clyra-flip-extract -type f -name "Image" | head -1)
+          if [ -z "$IMG" ]; then
+            IMG=$(find clyra-flip-extract -type f -iname "Image*ruan*" | head -1)
+          fi
+          if [ -z "$IMG" ]; then
+            IMG=$(find clyra-flip-extract -type f -iname "Image*" | head -1)
+          fi
+          if [ -z "$IMG" ]; then
+            echo "Kernel Image not found in the Clyra-Flip zip"; exit 1
+          fi
+          echo "Using kernel payload: $IMG"
+          cp "$IMG" prebuilt/kernel
           chmod 0644 prebuilt/kernel
           ls -lh prebuilt/kernel
           rm -rf clyra-flip-extract clyra-flip-kernel.zip

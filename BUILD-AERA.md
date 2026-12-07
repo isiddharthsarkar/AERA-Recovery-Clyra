@@ -86,7 +86,7 @@ The build supports three kernel sources via `KERNEL_SOURCE`:
 
 | `KERNEL_SOURCE` | Kernel repo | Branch | Notes |
 |---|---|---|---|
-| `clyra` (default) | [Clyra-Flip](https://github.com/isiddharthsarkar/Clyra-Flip) | main | Linux 6.6.192 LTS, GKI 4.0. Image from release `v1.0.1`. |
+| `clyra` (default) | [Clyra-Flip](https://github.com/isiddharthsarkar/Clyra-Flip) | main | Linux 6.6.192 LTS, GKI 4.0. Image resolved from the latest release asset. |
 | `noble6` | [kernel_xiaomi_ruan-6.6](https://github.com/noble6/kernel_xiaomi_ruan-6.6) | axion | Linux 6.6 source, `ruan_defconfig`. |
 | `toffee` | [toffee_kernel_xiaomi_ruan](https://github.com/noble6/toffee_kernel_xiaomi_ruan) | main | Alternative kernel variant. |
 
