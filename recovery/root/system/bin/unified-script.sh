@@ -137,7 +137,7 @@ detect_device() {
     # Method 5: Cellular NVRAM partition check
     # A missing modem NVRAM conclusively means WiFi-only (dizi). Its presence is
     # NOT conclusive (the partition exists on the shared platform layout).
-    if [ ! -b /dev/block/bootdevice/by-name/modemst1 ] && [ ! -b /dev/block/by-name/modemst1 ]; then
+    if [ ! -b /dev/block/bootdevice/by-name/modemst1 ] && [ ! -b /dev/block/by-name/modemst2 ]; then
         log "No cellular NVRAM partition -> dizi"
         echo "dizi"
         return
@@ -241,6 +241,11 @@ resetprop "ro.board.platform" "parrot"
 resetprop "ro.build.characteristics" "tablet"
 resetprop "ro.recovery.service" "AERA"
 resetprop "ro.aera.version" "1.0-Clyra"
+
+# Display properties for Redmi Pad Pro (2560x1600, 120Hz)
+resetprop "ro.sf.lcd_density" "280"
+resetprop "ro.sf.hwrotation" "0"
+resetprop "ro.sf.fake_camera" "0"
 
 log "Successfully configured active identity: $DEVICE ($MODEL)"
 log "Assert compatibility targets: $TARGET_DEVICES"

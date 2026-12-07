@@ -9,8 +9,9 @@
 #
 
 # qcom_decrypt / qcom_decrypt_fbe modules (qseecomd + keymaster/keymint HALs)
-# are provided by device/qcom/twrp-common in the AERA manifest.
-import /init.recovery.qcom_decrypt.rc
+# NOT available in this device tree — decryption must be handled
+# by the AERA recovery binary or external tools.
+# import /init.recovery.qcom_decrypt.rc  <-- not present
 
 on init
     write /sys/class/backlight/panel0-backlight/brightness 200
@@ -37,8 +38,6 @@ on property:dev.mnt.blk.firmware=*
     # Boot ADSP for PMIC/audio once firmware is mounted
     write /sys/kernel/boot_adsp/boot 1
     wait /sys/class/power_supply/battery 2
-    start health-hal-2-1
-    start vibratorfeature-hal-service
     chmod 0755 /system/bin/aera-audio-bootstrap
     start aera-audio-bootstrap
 
@@ -89,4 +88,4 @@ on boot
     chmod 0755 /system/bin/runatboot.sh
     start unified-script
     start runatboot
-    setprop sys.usb.config adb
+    setprop sys.usb.config adb,mtp

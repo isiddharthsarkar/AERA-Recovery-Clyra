@@ -71,4 +71,8 @@ LOGMSG "- Running $0 on $(date)"
 selected_busybox_applets
 run_ksu_spoof
 load_touch_drivers
+
+# Create USB-OTG mount point
+mkdir -p /usb_otg 2>/dev/null
+
 exit 0
