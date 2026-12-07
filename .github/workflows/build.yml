@@ -18,10 +18,15 @@ on:
           - toffee
 
 env:
+  # Official AERA build process (AERA android_manifest README):
+  #   repo init -u https://github.com/AERA-Recovery/android_manifest.git -b aera-16.0
+  #   repo sync -c --force-sync --no-clone-bundle --no-tags -j$(nproc)
+  #   (device tree cloned to device/<vendor>/<codename>)
+  #   source build/envsetup.sh
+  #   lunch twrp_<device>-eng
+  #   mka adbd recoveryimage
   AERA_MANIFEST_URL: https://github.com/AERA-Recovery/android_manifest.git
   AERA_MANIFEST_BRANCH: aera-16.0
-  AERA_MANIFEST_FILE: default.xml
-  AOSP_BRANCH: android-16.0.0_r1
   DEVICE_PATH: device/xiaomi/clyra
   LUNCH_TARGET: twrp_clyra-eng
 
@@ -46,58 +51,51 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    timeout-minutes: 480
     env:
       # Defaults to clyra for push/PR; workflow_dispatch can pick another source.
       KERNEL_SOURCE: ${{ github.event.inputs.kernel_source || 'clyra' }}
 
     steps:
       - name: Checkout Clyra device tree
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: aera-device-clyra
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
-            git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
-            lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev \
-            libwxgtk3.0-gtk3-dev libxml2 libxml2-utils lzop pngcrush rsync \
-            schedtool squashfs-tools xsltproc zip zlib1g-dev unzip \
-            openjdk-17-jdk repo
-
-      - name: Clone noble6 kernel source (noble6 / toffee)
-        if: env.KERNEL_SOURCE != 'clyra'
-        run: |
-          cd aera-device-clyra
-          if [ "$KERNEL_SOURCE" = "noble6" ]; then
-            git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_BRANCH" "$NOBLE6_RUAN_KERNEL_REPO" kernel-source
-          else
-            git clone --depth 1 -b "$NOBLE6_TOFFEE_KERNEL_BRANCH" "$NOBLE6_TOFFEE_KERNEL_REPO" kernel-source
+          PACKAGES="bc bison build-essential ccache curl flex g++-multilib \
+            gcc-multilib git gnupg gperf imagemagick libncurses-dev libxml2 \
+            libxml2-utils lzop pngcrush rsync schedtool squashfs-tools \
+            xsltproc zip zlib1g-dev unzip openjdk-17-jdk libssl-dev libelf-dev \
+            python3"
+          AVAILABLE=""
+          for p in $PACKAGES; do
+            if apt-cache show "$p" >/dev/null 2>&1; then
+              AVAILABLE="$AVAILABLE $p"
+            else
+              echo "::warning::package unavailable on this runner, skipping: $p"
+            fi
+          done
+          sudo apt-get install -y $AVAILABLE
+          # repo launcher (the apt 'repo' package is not on every Ubuntu)
+          if ! command -v repo >/dev/null 2>&1; then
+            sudo curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo \
+              -o /usr/local/bin/repo
+            sudo chmod +x /usr/local/bin/repo
           fi
+          repo --version | head -1
+          java -version 2>&1 | head -1
 
-      - name: Clone noble6 device tree
-        if: env.KERNEL_SOURCE != 'clyra'
-        run: |
-          cd aera-device-clyra
-          git clone --depth 1 -b "$NOBLE6_RUAN_DEVICE_TREE_BRANCH" "$NOBLE6_RUAN_DEVICE_TREE_REPO" device-tree
-
-      - name: Clone noble6 vendor blobs
-        if: env.KERNEL_SOURCE != 'clyra'
-        run: |
-          cd aera-device-clyra
-          git clone --depth 1 -b "$NOBLE6_RUAN_VENDOR_BRANCH" "$NOBLE6_RUAN_VENDOR_REPO" vendor-blobs
-
-      - name: Clone noble6 prebuilt kernel Image / dtb / dtbo / modules
-        if: env.KERNEL_SOURCE != 'clyra'
-        run: |
-          cd aera-device-clyra
-          git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_PREBUILT_BRANCH" "$NOBLE6_RUAN_KERNEL_PREBUILT_REPO" kernel-prebuilt
-          ls -lh kernel-prebuilt/
-
-      - name: Download latest Clyra-Flip kernel Image from release
+      - name: Prepare kernel source (Clyra-Flip / noble6 / toffee)
         if: env.KERNEL_SOURCE == 'clyra'
         run: |
           cd aera-device-clyra
@@ -135,14 +133,24 @@ jobs:
           ls -lh prebuilt/kernel
           rm -rf clyra-flip-extract clyra-flip-kernel.zip
 
-      - name: Initialize AOSP + AERA manifest
+      - name: Prepare kernel source (noble6 / toffee)
+        if: env.KERNEL_SOURCE != 'clyra'
+        run: |
+          cd aera-device-clyra
+          if [ "$KERNEL_SOURCE" = "noble6" ]; then
+            git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_BRANCH" "$NOBLE6_RUAN_KERNEL_REPO" kernel-source
+          else
+            git clone --depth 1 -b "$NOBLE6_TOFFEE_KERNEL_BRANCH" "$NOBLE6_TOFFEE_KERNEL_REPO" kernel-source
+          fi
+          git clone --depth 1 -b "$NOBLE6_RUAN_DEVICE_TREE_BRANCH" "$NOBLE6_RUAN_DEVICE_TREE_REPO" device-tree
+          git clone --depth 1 -b "$NOBLE6_RUAN_VENDOR_BRANCH" "$NOBLE6_RUAN_VENDOR_REPO" vendor-blobs
+          git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_PREBUILT_BRANCH" "$NOBLE6_RUAN_KERNEL_PREBUILT_REPO" kernel-prebuilt
+          ls -lh kernel-prebuilt/
+
+      - name: Clone & sync AERA source (repo init)
         run: |
           mkdir -p aosp && cd aosp
-          repo init -u "$AERA_MANIFEST_URL" \
-                    -b "$AERA_MANIFEST_BRANCH" \
-                    -m "$AERA_MANIFEST_FILE"
-        env:
-          REPO_URL: https://gerrit.googlesource.com/git-repo
+          repo init -u "$AERA_MANIFEST_URL" -b "$AERA_MANIFEST_BRANCH"
 
       - name: Copy noble6 local manifest into AOSP
         if: env.KERNEL_SOURCE != 'clyra'
@@ -151,33 +159,21 @@ jobs:
           mkdir -p .repo/local_manifests
           cp ../aera-device-clyra/.repo/local_manifests/noble6-ruan.xml .repo/local_manifests/
 
-      - name: Sync AOSP source tree
+      - name: Sync AERA source (repo sync)
         run: |
           cd aosp
-          repo sync -c -j$(nproc) --force-sync --no-clone-bundle --optimized-fetch --prune
+          repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
 
-      - name: Overlay AERA recovery core
-        run: |
-          cd aosp
-          rm -rf bootable/recovery
-          git clone https://github.com/AERA-Recovery/android_bootable_recovery.git \
-                    -b "$AERA_MANIFEST_BRANCH" bootable/recovery
-
-      - name: Overlay AERA vendor build integration
-        run: |
-          cd aosp
-          git clone https://github.com/AERA-Recovery/android_vendor_recovery.git \
-                    -b "$AERA_MANIFEST_BRANCH" vendor/aera
-
-      - name: Overlay Clyra device tree (with kernel configs)
+      - name: Clone device tree into AOSP tree
         run: |
           cd aosp
           rm -rf "$DEVICE_PATH"
           mkdir -p "$DEVICE_PATH"
-          # Exclude git metadata and the noble6 clones staged in the checkout;
-          # they are overlaid separately below.
+          # Exclude git metadata and the kernel clones staged in the checkout;
+          # those are overlaid separately below.
           rsync -a \
             --exclude '.git' \
+            --exclude '.repo' \
             --exclude 'kernel-source' \
             --exclude 'device-tree' \
             --exclude 'vendor-blobs' \
@@ -204,19 +200,19 @@ jobs:
         if: env.KERNEL_SOURCE == 'clyra'
         run: |
           cd aosp
-          # The kernel configs are needed if the kernel is built from source.
-          # They are staged here for reference and for any future source build.
           mkdir -p kernel/xiaomi/ruan/arch/arm64/configs/vendor
           cp "$DEVICE_PATH"/prebuilt/kernel-configs/*.config \
              kernel/xiaomi/ruan/arch/arm64/configs/vendor/
           ls -la kernel/xiaomi/ruan/arch/arm64/configs/vendor/
 
-      - name: Build recovery image
+      - name: Build AERA Recovery (lunch + mka adbd recoveryimage)
         run: |
           cd aosp
           source build/envsetup.sh
-          lunch "$LUNCH_TARGET"
-          mka recoveryimage -j$(nproc)
+          # Our AndroidProducts.mk defines twrp_clyra-eng. AERA's docs also show a
+          # platform-suffixed form (twrp_<device>-bp2a-eng); try it as fallback.
+          lunch "$LUNCH_TARGET" || lunch twrp_clyra-bp2a-eng
+          mka adbd recoveryimage -j$(nproc)
         shell: bash
 
       - name: Package AERA recovery image
@@ -227,8 +223,7 @@ jobs:
           [ -f "$IMG" ] || { echo "recovery.img not found"; exit 1; }
           mkdir -p ../artifacts
           # AERA release naming: AERA-R1.0-... prefix (see AERA vendor README)
-          OUT=../artifacts/AERA-R1.0-Clyra-Unified-recovery.img
-          cp "$IMG" "$OUT"
+          cp "$IMG" ../artifacts/AERA-R1.0-Clyra-Unified-recovery.img
           cd ../artifacts
           sha256sum AERA-R1.0-Clyra-Unified-recovery.img \
             > AERA-R1.0-Clyra-Unified-recovery.img.sha256
@@ -237,7 +232,7 @@ jobs:
 
       - name: Publish recovery image artifact
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AERA-R1.0-Clyra-Unified-${{ env.KERNEL_SOURCE }}
           path: artifacts/*

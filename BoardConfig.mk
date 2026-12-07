@@ -81,7 +81,6 @@ TARGET_KERNEL_CONFIG := \
 # The kernel Image (prebuilt/kernel) is downloaded from Clyra-Flip releases
 # and is not stored in git.
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
-BOARD_KERNEL_SEPARATED_DTBO := true
 endif
 
 # Kernel config files for Clyra-Flip are staged in prebuilt/kernel-configs/
