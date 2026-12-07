@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Noble6 ruan sources for AERA Recovery Clyra -->
+<!-- Put this in .repo/local_manifests/ after repo init, then repo sync -->
+
+<manifest>
+  <!-- Remotes -->
+  <remote name="ruan-dev" fetch="https://github.com/noble6/" />
+
+  <!-- Device tree (LineageOS-based, Linux 6.6) -->
+  <project path="device/xiaomi/ruan" name="device_xiaomi_ruan-6.6" remote="ruan-dev" revision="axion" />
+
+  <!-- Prebuilt kernel Image, dtb, dtbo.img, modules (from noble6) -->
+  <project path="device/xiaomi/ruan-kernel" name="device_xiaomi_ruan-kernel-6.6" remote="ruan-dev" revision="axion" />
+
+  <!-- Vendor blobs (HyperOS OS3.0.303.0.WFSMIXM) -->
+  <project path="vendor/xiaomi/ruan" name="vendor_xiaomi_ruan-6.6" remote="ruan-dev" revision="axion" />
+
+  <!-- Kernel source (Linux 6.6) -->
+  <project path="kernel/xiaomi/ruan-6.6" name="kernel_xiaomi_ruan-6.6" remote="ruan-dev" revision="axion" clone-depth="1" />
+
+  <!-- Toffee kernel variant -->
+  <project path="kernel/xiaomi/ruan-toffee" name="toffee_kernel_xiaomi_ruan" remote="ruan-dev" revision="main" clone-depth="1" />
+
+  <!-- Hardware dependencies -->
+  <project path="hardware/xiaomi" name="android_hardware_xiaomi" remote="github" revision="lineage-23.2" />
+  <project path="hardware/dolby" name="android_hardware_dolby" remote="github" revision="lunaris" />
+</manifest>

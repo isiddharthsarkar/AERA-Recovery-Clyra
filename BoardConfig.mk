@@ -37,7 +37,35 @@ QCOM_BOARD_PLATFORMS += sm7435
 BOARD_USES_QCOM_HARDWARE := true
 TARGET_USES_QCOM_BSP := true
 
-# Kernel — Clyra-Flip (https://github.com/isiddharthsarkar/Clyra-Flip)
+# Kernel source selection
+# Clyra-Flip (default): Linux 6.6.192 LTS, GKI 4.0, Android 17
+# noble6: Linux 6.6 (kernel_xiaomi_ruan-6.6), with prebuilt Image from device_xiaomi_ruan-kernel-6.6
+# toffee: toffee_kernel_xiaomi_ruan alternative kernel variant
+# Set KERNEL_SOURCE := clyra (default), noble6, or toffee
+KERNEL_SOURCE ?= clyra
+
+ifeq ($(KERNEL_SOURCE),noble6)
+# Kernel — noble6 kernel_xiaomi_ruan-6.6 (Linux 6.6)
+TARGET_KERNEL_SOURCE := kernel/xiaomi/ruan-6.6
+TARGET_KERNEL_VERSION := 6.6
+TARGET_KERNEL_CONFIG := ruan_defconfig
+TARGET_PREBUILT_KERNEL := device/xiaomi/ruan-kernel/Image
+BOARD_PREBUILT_DTBIMAGE_DIR := device/xiaomi/ruan-kernel/dtb
+BOARD_PREBUILT_DTBOIMAGE := device/xiaomi/ruan-kernel/dtbo.img
+BOARD_VENDOR_KERNEL_MODULES := $(wildcard device/xiaomi/ruan-kernel/modules/vendor_dlkm/*.ko)
+BOARD_KERNEL_SEPARATED_DTBO := true
+else ifeq ($(KERNEL_SOURCE),toffee)
+# Kernel — noble6 toffee_kernel_xiaomi_ruan
+TARGET_KERNEL_SOURCE := kernel/xiaomi/ruan-toffee
+TARGET_KERNEL_VERSION := 6.6
+TARGET_KERNEL_CONFIG := ruan_defconfig
+TARGET_PREBUILT_KERNEL := device/xiaomi/ruan-kernel/Image
+BOARD_PREBUILT_DTBIMAGE_DIR := device/xiaomi/ruan-kernel/dtb
+BOARD_PREBUILT_DTBOIMAGE := device/xiaomi/ruan-kernel/dtbo.img
+BOARD_VENDOR_KERNEL_MODULES := $(wildcard device/xiaomi/ruan-kernel/modules/vendor_dlkm/*.ko)
+BOARD_KERNEL_SEPARATED_DTBO := true
+else
+# Kernel — Clyra-Flip (default): https://github.com/isiddharthsarkar/Clyra-Flip
 # Linux 6.6.192 LTS, Android 17 / GKI 4.0, Qualcomm SM7435 (parrot)
 TARGET_KERNEL_SOURCE := https://github.com/isiddharthsarkar/Clyra-Flip
 TARGET_KERNEL_VERSION := 6.6.192
@@ -52,6 +80,13 @@ TARGET_KERNEL_CONFIG := \
 # into the kernel source tree during the build by the GitHub Actions workflow.
 # The kernel Image (prebuilt/kernel) is downloaded from Clyra-Flip releases
 # and is not stored in git.
+TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
+BOARD_KERNEL_SEPARATED_DTBO := true
+endif
+
+# Kernel config files for Clyra-Flip are staged in prebuilt/kernel-configs/
+KERNEL_CONFIG_FILES := $(wildcard $(DEVICE_PATH)/prebuilt/kernel-configs/*.config)
+
 BOARD_KERNEL_PAGESIZE := 4096
 TARGET_KERNEL_ARCH := arm64
 TARGET_KERNEL_HEADER_ARCH := arm64
@@ -61,9 +96,12 @@ BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
 BOARD_MKBOOTIMG_ARGS += --pagesize $(BOARD_KERNEL_PAGESIZE)
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
-# Populated by CI workflow from Clyra-Flip release assets
-TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
-BOARD_KERNEL_SEPARATED_DTBO := true
+
+# Vendor source — noble6 vendor_xiaomi_ruan-6.6 (HyperOS OS3.0.303.0.WFSMIXM)
+TARGET_VENDOR_SOURCE := vendor/xiaomi/ruan
+
+# Device tree source — noble6 device_xiaomi_ruan-6.6
+TARGET_DEVICE_SOURCE := device/xiaomi/ruan
 
 # A/B with recovery partition
 AB_OTA_UPDATER := true

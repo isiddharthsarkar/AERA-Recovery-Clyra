@@ -28,6 +28,8 @@ Copy and paste each tag into the GitHub repository topics field:
 * `clyra-flip`
 * `clyra-vendor`
 * `qualcomm-parrot`
+* `noble6`
+* `toffee-kernel`
 
 ## 4. About Section (full detail)
 
@@ -46,5 +48,6 @@ Open `about.html` for the full structured breakdown of every component in the AE
 ### Key Highlights for Social Preview / About
 * **Genuine AERA Recovery Core** — Built on `android_bootable_recovery` (aera-16.0), not a renamed OrangeFox recovery.
 * **Unified Dual-Device Compatibility** — Eliminates the "This package is for ruan; device is dizi" assert error via the dynamic device personality engine.
-* **Kernel & Vendor Harmony** — Clyra-Flip Linux 6.6.192 LTS (GKI 4.0) + Clyra-Vendor pure 64-bit Android 16.
+* **Kernel & Vendor Harmony** — Clyra-Flip Linux 6.6.192 LTS (GKI 4.0), noble6 6.6 kernel, or noble6 toffee kernel + Clyra-Vendor pure 64-bit Android 16.
+* **Multiple Kernel Sources** — Clyra-Flip (default), noble6 kernel_xiaomi_ruan-6.6, or noble6 toffee_kernel_xiaomi_ruan — selectable via `KERNEL_SOURCE`.
 * **GitHub Actions Build** — AOSP-based build system; no local flashable-zip pipeline.

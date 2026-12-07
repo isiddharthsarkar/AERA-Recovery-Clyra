@@ -47,6 +47,26 @@ KERNEL_CONFIG_FILES := \
     $(LOCAL_PATH)/prebuilt/kernel-configs/dizi_android17.config \
     $(LOCAL_PATH)/prebuilt/kernel-configs/debugfs.config
 
+# Noble6 ruan sources (https://github.com/noble6/)
+# Device tree: device/xiaomi/ruan-6.6 (axion branch)
+# Kernel:      kernel/xiaomi/ruan-6.6 (axion branch)
+# Prebuilt:    device/xiaomi/ruan-kernel-6.6 (axion branch) — Image, dtb, dtbo.img, modules
+# Vendor:      vendor/xiaomi/ruan-6.6 (axion branch) — HyperOS OS3.0.303.0.WFSMIXM blobs
+# Toffee:      kernel/xiaomi/ruan-toffee (main branch) — alternative kernel variant
+NOBLE6_RUAN_DEVICE_TREE := device/xiaomi/ruan
+NOBLE6_RUAN_KERNEL_PREBUILT := device/xiaomi/ruan-kernel
+NOBLE6_RUAN_VENDOR := vendor/xiaomi/ruan
+
+# Copy noble6 vendor firmware into the recovery ramdisk when using a noble6 kernel source.
+# The full noble6 LineageOS device.mk / ruan-vendor.mk are intentionally NOT inherited:
+# they target a complete Android product, not a recovery-only image. The repos are
+# still synced via .repo/local_manifests/noble6-ruan.xml so their paths are available
+# (see TARGET_KERNEL_SOURCE / TARGET_PREBUILT_KERNEL in BoardConfig.mk).
+ifeq ($(KERNEL_SOURCE),noble6)
+    PRODUCT_COPY_FILES += \
+        $(call find-copy-subdir-files,*,$(NOBLE6_RUAN_VENDOR)/proprietary/vendor/firmware,$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware)
+endif
+
 PRODUCT_PACKAGES += \
     aera-audio-bridge \
     libaera_tinyalsa \

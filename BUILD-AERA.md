@@ -78,18 +78,41 @@ git clone https://github.com/AERA-Recovery/android_vendor_recovery.git \
 
 # Clyra device tree (this repo)
 git clone <this-repo-url> device/xiaomi/clyra
+```
 
-### Kernel (Clyra-Flip)
+### Kernel source selection
 
-The kernel Image is downloaded from Clyra-Flip releases by the CI workflow and
-placed at `device/xiaomi/clyra/prebuilt/kernel`. Kernel config files live in
-`device/xiaomi/clyra/prebuilt/kernel-configs/` and are staged into the kernel
-source tree during CI:
+The build supports three kernel sources via `KERNEL_SOURCE`:
+
+| `KERNEL_SOURCE` | Kernel repo | Branch | Notes |
+|---|---|---|---|
+| `clyra` (default) | [Clyra-Flip](https://github.com/isiddharthsarkar/Clyra-Flip) | main | Linux 6.6.192 LTS, GKI 4.0. Image from release `v1.0.1`. |
+| `noble6` | [kernel_xiaomi_ruan-6.6](https://github.com/noble6/kernel_xiaomi_ruan-6.6) | axion | Linux 6.6 source, `ruan_defconfig`. |
+| `toffee` | [toffee_kernel_xiaomi_ruan](https://github.com/noble6/toffee_kernel_xiaomi_ruan) | main | Alternative kernel variant. |
+
+For `noble6`/`toffee` the following companion repos are also synced via
+`.repo/local_manifests/noble6-ruan.xml`:
+
+- [device_xiaomi_ruan-6.6](https://github.com/noble6/device_xiaomi_ruan-6.6) (axion) → `device/xiaomi/ruan`
+- [device_xiaomi_ruan-kernel-6.6](https://github.com/noble6/device_xiaomi_ruan-kernel-6.6) (axion) → `device/xiaomi/ruan-kernel` (prebuilt Image, dtb, dtbo.img, modules)
+- [vendor_xiaomi_ruan-6.6](https://github.com/noble6/vendor_xiaomi_ruan-6.6) (axion) → `vendor/xiaomi/ruan` (HyperOS OS3.0.303.0.WFSMIXM blobs)
 
 ```bash
-# Kernel configs are already in this repo under prebuilt/kernel-configs/
-# CI copies them into the kernel source tree before building.
+# Copy the local manifest before syncing
+mkdir -p .repo/local_manifests
+cp device/xiaomi/clyra/.repo/local_manifests/noble6-ruan.xml .repo/local_manifests/
+repo sync -c -j$(nproc) --force-sync --no-clone-bundle --optimized-fetch --prune
+
+# Select the kernel source
+export KERNEL_SOURCE=noble6   # or toffee, or clyra (default)
 ```
+
+### Clyra-Flip kernel configs
+
+Kernel config files live in `device/xiaomi/clyra/prebuilt/kernel-configs/` and
+are staged into the kernel source tree during CI. The kernel Image is downloaded
+from Clyra-Flip releases and placed at `device/xiaomi/clyra/prebuilt/kernel`.
+
 
 
 ### 3. Build

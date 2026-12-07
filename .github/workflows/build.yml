@@ -6,6 +6,16 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      kernel_source:
+        description: 'Kernel source to use'
+        required: true
+        default: 'clyra'
+        type: choice
+        options:
+          - clyra
+          - noble6
+          - toffee
 
 env:
   AERA_MANIFEST_URL: https://github.com/AERA-Recovery/android_manifest.git
@@ -19,12 +29,27 @@ env:
   CLYRA_FLIP_REPO: https://github.com/isiddharthsarkar/Clyra-Flip
   CLYRA_FLIP_KERNEL_VERSION: 6.6.192
   CLYRA_FLIP_RELEASE_TAG: v1.0.1
-  CLYRA_FLIP_KERNEL_ZIP: clyra-flip-kernel-ruan-android17-${CLYRA_FLIP_KERNEL_VERSION}-Clyra-Flip.zip
+  CLYRA_FLIP_KERNEL_ZIP: clyra-flip-kernel-ruan-android17-6.6.192-Clyra-Flip.zip
+
+  # Noble6 ruan sources (github.com/noble6/)
+  NOBLE6_RUAN_KERNEL_REPO: https://github.com/noble6/kernel_xiaomi_ruan-6.6
+  NOBLE6_RUAN_KERNEL_BRANCH: axion
+  NOBLE6_RUAN_DEVICE_TREE_REPO: https://github.com/noble6/device_xiaomi_ruan-6.6
+  NOBLE6_RUAN_DEVICE_TREE_BRANCH: axion
+  NOBLE6_RUAN_KERNEL_PREBUILT_REPO: https://github.com/noble6/device_xiaomi_ruan-kernel-6.6
+  NOBLE6_RUAN_KERNEL_PREBUILT_BRANCH: axion
+  NOBLE6_RUAN_VENDOR_REPO: https://github.com/noble6/vendor_xiaomi_ruan-6.6
+  NOBLE6_RUAN_VENDOR_BRANCH: axion
+  NOBLE6_TOFFEE_KERNEL_REPO: https://github.com/noble6/toffee_kernel_xiaomi_ruan
+  NOBLE6_TOFFEE_KERNEL_BRANCH: main
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    env:
+      # Defaults to clyra for push/PR; workflow_dispatch can pick another source.
+      KERNEL_SOURCE: ${{ github.event.inputs.kernel_source || 'clyra' }}
 
     steps:
       - name: Checkout Clyra device tree
@@ -43,17 +68,46 @@ jobs:
             schedtool squashfs-tools xsltproc zip zlib1g-dev unzip \
             openjdk-17-jdk repo
 
+      - name: Clone noble6 kernel source (noble6 / toffee)
+        if: env.KERNEL_SOURCE != 'clyra'
+        run: |
+          cd aera-device-clyra
+          if [ "$KERNEL_SOURCE" = "noble6" ]; then
+            git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_BRANCH" "$NOBLE6_RUAN_KERNEL_REPO" kernel-source
+          else
+            git clone --depth 1 -b "$NOBLE6_TOFFEE_KERNEL_BRANCH" "$NOBLE6_TOFFEE_KERNEL_REPO" kernel-source
+          fi
+
+      - name: Clone noble6 device tree
+        if: env.KERNEL_SOURCE != 'clyra'
+        run: |
+          cd aera-device-clyra
+          git clone --depth 1 -b "$NOBLE6_RUAN_DEVICE_TREE_BRANCH" "$NOBLE6_RUAN_DEVICE_TREE_REPO" device-tree
+
+      - name: Clone noble6 vendor blobs
+        if: env.KERNEL_SOURCE != 'clyra'
+        run: |
+          cd aera-device-clyra
+          git clone --depth 1 -b "$NOBLE6_RUAN_VENDOR_BRANCH" "$NOBLE6_RUAN_VENDOR_REPO" vendor-blobs
+
+      - name: Clone noble6 prebuilt kernel Image / dtb / dtbo / modules
+        if: env.KERNEL_SOURCE != 'clyra'
+        run: |
+          cd aera-device-clyra
+          git clone --depth 1 -b "$NOBLE6_RUAN_KERNEL_PREBUILT_BRANCH" "$NOBLE6_RUAN_KERNEL_PREBUILT_REPO" kernel-prebuilt
+          ls -lh kernel-prebuilt/
+
       - name: Download Clyra-Flip kernel Image from release
+        if: env.KERNEL_SOURCE == 'clyra'
         run: |
           cd aera-device-clyra
           mkdir -p prebuilt
-          KERNEL_URL="${{ env.CLYRA_FLIP_REPO }}/releases/download/${{ env.CLYRA_FLIP_RELEASE_TAG }}/${{ env.CLYRA_FLIP_KERNEL_ZIP }}"
+          KERNEL_URL="$CLYRA_FLIP_REPO/releases/download/$CLYRA_FLIP_RELEASE_TAG/$CLYRA_FLIP_KERNEL_ZIP"
           echo "Downloading kernel from: $KERNEL_URL"
           curl -L -o clyra-flip-kernel.zip "$KERNEL_URL"
           unzip -o clyra-flip-kernel.zip -d clyra-flip-extract
-          # AnyKernel3 zips contain the kernel Image in the root or in a device subdir
           find clyra-flip-extract -name "Image" -o -name "Image.gz" -o -name "Image.gz-dtb" | head -5
-          cp $(find clyra-flip-extract -name "Image" | head -1) prebuilt/kernel
+          cp "$(find clyra-flip-extract -name 'Image' | head -1)" prebuilt/kernel
           chmod 0644 prebuilt/kernel
           ls -lh prebuilt/kernel
           rm -rf clyra-flip-extract clyra-flip-kernel.zip
@@ -61,11 +115,18 @@ jobs:
       - name: Initialize AOSP + AERA manifest
         run: |
           mkdir -p aosp && cd aosp
-          repo init -u "${{ env.AERA_MANIFEST_URL }}" \
-                    -b "${{ env.AERA_MANIFEST_BRANCH }}" \
-                    -m "${{ env.AERA_MANIFEST_FILE }}"
+          repo init -u "$AERA_MANIFEST_URL" \
+                    -b "$AERA_MANIFEST_BRANCH" \
+                    -m "$AERA_MANIFEST_FILE"
         env:
           REPO_URL: https://gerrit.googlesource.com/git-repo
+
+      - name: Copy noble6 local manifest into AOSP
+        if: env.KERNEL_SOURCE != 'clyra'
+        run: |
+          cd aosp
+          mkdir -p .repo/local_manifests
+          cp ../aera-device-clyra/.repo/local_manifests/noble6-ruan.xml .repo/local_manifests/
 
       - name: Sync AOSP source tree
         run: |
@@ -77,42 +138,52 @@ jobs:
           cd aosp
           rm -rf bootable/recovery
           git clone https://github.com/AERA-Recovery/android_bootable_recovery.git \
-                    -b ${{ env.AERA_MANIFEST_BRANCH }} bootable/recovery
+                    -b "$AERA_MANIFEST_BRANCH" bootable/recovery
 
       - name: Overlay AERA vendor build integration
         run: |
           cd aosp
           git clone https://github.com/AERA-Recovery/android_vendor_recovery.git \
-                    -b ${{ env.AERA_MANIFEST_BRANCH }} vendor/aera
+                    -b "$AERA_MANIFEST_BRANCH" vendor/aera
 
       - name: Overlay Clyra device tree (with kernel configs)
         run: |
           cd aosp
-          rm -rf ${{ env.DEVICE_PATH }}
-          cp -r ../aera-device-clyra ${{ env.DEVICE_PATH }}
+          rm -rf "$DEVICE_PATH"
+          cp -r ../aera-device-clyra "$DEVICE_PATH"
+
+      - name: Overlay noble6 device tree, vendor, and prebuilt kernel
+        if: env.KERNEL_SOURCE != 'clyra'
+        run: |
+          cd aosp
+          rm -rf device/xiaomi/ruan vendor/xiaomi/ruan device/xiaomi/ruan-kernel
+          cp -r ../aera-device-clyra/device-tree device/xiaomi/ruan
+          cp -r ../aera-device-clyra/vendor-blobs vendor/xiaomi/ruan
+          cp -r ../aera-device-clyra/kernel-prebuilt device/xiaomi/ruan-kernel
+          if [ "$KERNEL_SOURCE" = "noble6" ]; then
+            rm -rf kernel/xiaomi/ruan-6.6
+            cp -r ../aera-device-clyra/kernel-source kernel/xiaomi/ruan-6.6
+          else
+            rm -rf kernel/xiaomi/ruan-toffee
+            cp -r ../aera-device-clyra/kernel-source kernel/xiaomi/ruan-toffee
+          fi
 
       - name: Stage Clyra-Flip kernel configs into kernel source tree
+        if: env.KERNEL_SOURCE == 'clyra'
         run: |
           cd aosp
           # The kernel configs are needed if the kernel is built from source.
           # They are staged here for reference and for any future source build.
           mkdir -p kernel/xiaomi/ruan/arch/arm64/configs/vendor
-          cp ${{ env.DEVICE_PATH }}/prebuilt/kernel-configs/*.config \
+          cp "$DEVICE_PATH"/prebuilt/kernel-configs/*.config \
              kernel/xiaomi/ruan/arch/arm64/configs/vendor/
           ls -la kernel/xiaomi/ruan/arch/arm64/configs/vendor/
-
-      - name: Load build environment
-        run: |
-          cd aosp
-          source build/envsetup.sh
-          lunch ${{ env.LUNCH_TARGET }}
-        shell: bash
 
       - name: Build recovery image
         run: |
           cd aosp
           source build/envsetup.sh
-          lunch ${{ env.LUNCH_TARGET }}
+          lunch "$LUNCH_TARGET"
           mka recoveryimage -j$(nproc)
         shell: bash
 
@@ -120,7 +191,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: aera-recovery-clyra
+          name: aera-recovery-clyra-${{ env.KERNEL_SOURCE }}
           path: |
             aosp/out/target/product/clyra/recovery.img
           retention-days: 30

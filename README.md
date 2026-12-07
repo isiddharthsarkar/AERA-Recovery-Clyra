@@ -124,10 +124,27 @@ The full repository about section (build summary, components, and legend) is pub
 ## Credits & Upstream Projects
 
 * [AERA Recovery Project](https://github.com/AERA-Recovery) — Native Android recovery environment with LVGL interface, device-aware OTA updates, networking, and runtime plugins.
-* [Clyra-Flip Kernel](https://github.com/isiddharthsarkar/Clyra-Flip) — Linux 6.6.192 LTS kernel tree for Qualcomm SM7435 (GKI 4.0, Android 17).
+* [Clyra-Flip Kernel](https://github.com/isiddharthsarkar/Clyra-Flip) — Linux 6.6.192 LTS kernel tree for Qualcomm SM7435 (GKI 4.0, Android 17). Default kernel source.
+* [noble6 kernel_xiaomi_ruan-6.6](https://github.com/noble6/kernel_xiaomi_ruan-6.6) — Linux 6.6 kernel source for ruan (axion branch). Alternative kernel source.
+* [noble6 device_xiaomi_ruan-6.6](https://github.com/noble6/device_xiaomi_ruan-6.6) — Device tree for ruan with Linux 6.6 support.
+* [noble6 device_xiaomi_ruan-kernel-6.6](https://github.com/noble6/device_xiaomi_ruan-kernel-6.6) — Prebuilt kernel Image, dtb, dtbo.img, and modules for ruan.
+* [noble6 vendor_xiaomi_ruan-6.6](https://github.com/noble6/vendor_xiaomi_ruan-6.6) — Vendor blobs from HyperOS OS3.0.303.0.WFSMIXM.
+* [noble6 toffee_kernel_xiaomi_ruan](https://github.com/noble6/toffee_kernel_xiaomi_ruan) — Toffee kernel variant for ruan.
 * [Clyra-Vendor](https://github.com/isiddharthsarkar/Clyra-Vendor) — Pure 64-bit Android 16 vendor HAL tree.
 * [Android Open Source Project](https://source.android.com/) — AOSP recovery foundation.
 * [TeamWin Recovery Project (TWRP)](https://twrp.me) — Inherited recovery code (preserved copyright/license notices).
 * [OrangeFox Recovery Project](https://orangefox.download) — Inherited recovery code (preserved copyright/license notices).
 
 AERA builds on Android Recovery and inherited work from TWRP and OrangeFox. Original copyright and license notices are preserved in the relevant source files.
+
+## Kernel Source Selection
+
+The build supports three kernel sources, selectable via `KERNEL_SOURCE`:
+
+| Source | Kernel | Config | Prebuilt Image |
+|--------|--------|--------|----------------|
+| `clyra` (default) | Clyra-Flip 6.6.192 LTS (GKI 4.0) | parrot_GKI + ruan_GKI + android17 | Clyra-Flip release |
+| `noble6` | noble6 6.6 (axion) | ruan_defconfig | device_xiaomi_ruan-kernel-6.6 |
+| `toffee` | noble6 toffee kernel | ruan_defconfig | device_xiaomi_ruan-kernel-6.6 |
+
+Set `KERNEL_SOURCE=noble6` or `KERNEL_SOURCE=toffee` in the build environment or via GitHub Actions workflow_dispatch input.
