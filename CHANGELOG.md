@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to **AERA Recovery Clyra** (`ruan` & `dizi`).
+
+## [v1.0.0] - 2026-12-07
+
+First unified release for the Redmi Pad Pro 5G (`ruan`) and Redmi Pad Pro Wi-Fi
+(`dizi`) on Qualcomm SM7435 (`parrot`).
+
+### Added
+
+- Genuine AERA Recovery device tree for Clyra (`device/xiaomi/clyra`), built on
+  `android_bootable_recovery` (`aera-16.0`), Android 16 (API 36).
+- Unified multi-device personality engine (`unified-script.sh`) with six
+  detection layers: manual override, bootloader properties, kernel cmdline,
+  devicetree model/compatible, cellular baseband, modem NVRAM.
+- Runtime identity switcher `set-device ruan|dizi`.
+- Multi-device assert targets: `ruan,dizi,dizi_global,dizi_in,dizi_cn,
+  ruan_global,ruan_in,garnet,clyra`.
+- AERA audio bridge with quad-speaker rotation (AERA PR #41).
+- Novatek NT36532 touch firmware for BOE and CSOT panels.
+- Clyra-Flip Linux 6.6.192 LTS (GKI 4.0) kernel configs, kept byte-identical
+  to upstream.
+- noble6 ruan sources (kernel, device tree, prebuilt kernel, vendor blobs,
+  toffee kernel), selectable with `KERNEL_SOURCE=clyra|noble6|toffee`.
+- GitHub Actions pipelines: three-job AOSP build (`kernel-image`,
+  `build-recovery`, `verify-image`) and a low-disk port workflow.
+- Porting toolchain (`port/bootimg_v4.py`, `port/port-aera.sh`) that ports an
+  existing AERA recovery from a donor device, overlays the Clyra fixes and
+  repacks a boot header v4 image.
+
+### Changed
+
+- Replaced the OrangeFox re-skin pipeline with a real AERA device tree
+  structure (`AERA_*` namespace, `aera_clyra.mk`, `twrp_clyra.mk`).
+- Recovery fstab now tries erofs first (the actual filesystem on these
+  devices), with ext4 fallback entries.
+- Documentation: README, ABOUT.md, structured `about.html`, BUILD-AERA.md.
+
+### Fixed
+
+- USB controller corrected to `a600000.ssusb` from `ro.boot.usbcontroller`.
+- ADSP firmware booted only after `/firmware` is mounted.
+- Recovery scripts made executable and init files actually installed into the
+  ramdisk.
+- Restored the `qcom_decrypt` import (provided by `device/qcom/twrp-common`).
+- cpio repack fallbacks and donor detection by file magic in the port script.
+- Port keeps the ramdisk-only recovery layout: 82 MiB, under the 100 MiB
+  recovery partition.
+
+### Removed
+
+- OrangeFox-based local build pipeline (`local-build/`) and stale build
+  artifacts (`output/`, `prebuilt/Android.mk`).
+- Legacy `init.recovery.usb.rc` and `prop.default` (superseded by AERA's base
+  USB init and the runtime personality engine).
