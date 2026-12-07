@@ -173,7 +173,16 @@ jobs:
         run: |
           cd aosp
           rm -rf "$DEVICE_PATH"
-          cp -r ../aera-device-clyra "$DEVICE_PATH"
+          mkdir -p "$DEVICE_PATH"
+          # Exclude git metadata and the noble6 clones staged in the checkout;
+          # they are overlaid separately below.
+          rsync -a \
+            --exclude '.git' \
+            --exclude 'kernel-source' \
+            --exclude 'device-tree' \
+            --exclude 'vendor-blobs' \
+            --exclude 'kernel-prebuilt' \
+            ../aera-device-clyra/ "$DEVICE_PATH"/
 
       - name: Overlay noble6 device tree, vendor, and prebuilt kernel
         if: env.KERNEL_SOURCE != 'clyra'
