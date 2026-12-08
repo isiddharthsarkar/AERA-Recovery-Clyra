@@ -2,6 +2,14 @@
 
 All notable changes to **AERA Recovery Ruan/Dizi** (`ruan` & `dizi`).
 
+## [v1.0.6] - 2026-12-08
+
+### Fixed
+
+- Ported AERA recovery from donor device via GitHub Actions port pipeline
+- Unified ramdisk-only recovery (~83 MiB, under 100 MiB partition limit)
+- Kernel flashed separately to boot partition via Clyra-Flip AnyKernel zip
+
 ## [v1.0.5] - 2026-12-08
 
 ### Fixed
