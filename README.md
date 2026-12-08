@@ -71,7 +71,7 @@ The script updates all Android property namespaces (`ro.product.device`, `ro.bui
 | **CPU** | 64-bit ARMv8-A (`arm64-v8a`) | 64-bit ARMv8-A (`arm64-v8a`) |
 | **GPU** | Adreno 710 | Adreno 710 |
 | **Radio** | 5G NR / LTE Cellular | Wi-Fi Only |
-| **Display** | 2560 × 1600 (120 Hz) | 2560 × 1600 (120 Hz) |
+| **Display** | 1600 × 2560 native portrait (120 Hz) | 1600 × 2560 native portrait (120 Hz) |
 | **Storage** | UFS 2.2 Dynamic Partitions (Super) | UFS 2.2 Dynamic Partitions (Super) |
 | **Decryption** | Qualcomm FBE v2 (`wrappedkey_v0`) | Qualcomm FBE v2 (`wrappedkey_v0`) |
 | **Boot Header** | Version 4 (4096-byte page) | Version 4 (4096-byte page) |
@@ -123,10 +123,19 @@ The port:
 3. overlays the Clyra device fixes into the ramdisk
    (`init.recovery.qcom.rc`, `unified-script.sh`, `set-device`,
    `aera-audio-bootstrap`, `runatboot.sh`, `pre_rom_flash.sh`,
-   `recovery.fstab`, `twrp.flags`, Novatek touch firmware),
+   `otg-watch.sh`, `recovery.fstab`, `twrp.flags`, `task_profiles.json`,
+   `bbx_applets.lst`, Novatek touch firmware),
 4. repacks the boot image (header v4, same geometry as the donor) as
    **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<build date>-recovery.img`**
    and verifies magic, header version and the 100 MiB partition limit.
+
+### CI Validation
+
+Before porting, the tree is validated by `.github/workflows/validate.yml`
+(runs on push/PR and `workflow_dispatch`), which executes `scripts/check-tree.sh`
+and `shellcheck` on all shell scripts. Use `scripts/fetch-prebuilts.sh` to
+stage kernel Image, dtb, modules and Novatek touch firmware (not committed to
+git).
 
 Install the result in two steps:
 1. Flash **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.img`** to
@@ -138,6 +147,23 @@ Install the result in two steps:
    (e.g. the Clyra-Flip AnyKernel zip) — the recovery image is ramdisk-only
    and contains no kernel of its own.
 3. Reboot to recovery.
+
+### Output Assets
+
+The port workflow publishes to **GitHub Actions artifacts** (not GitHub
+Releases):
+
+| Asset | Name |
+|-------|------|
+| Recovery image | `AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.img` (~83 MiB) |
+| Flashable ZIP | `AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.zip` (~90–95 MiB) |
+| Checksums | `.sha256` files for each artifact |
+| Port log | `port.log` |
+
+Artifact name: `AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<run_id>` (30-day
+retention). To publish to GitHub Releases, add a release step using
+`softprops/action-gh-release` or publish manually from the downloaded
+artifacts.
 
 ### Recommended donor
 
@@ -164,6 +190,16 @@ port/port-aera.sh <donor.zip|donor.img|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v
 > device-specific services (e.g. decryption) may need further fixes after
 > the first boot. It is a bring-up path, not a substitute for an official
 > build.
+
+## Tree Scripts & CI Validation
+
+- `scripts/fetch-prebuilts.sh` — stages kernel Image, dtb, vendor modules
+  (per kernel version) and Novatek touch firmware from noble6 repos into
+  `prebuilt/` (not committed to git).
+- `scripts/check-tree.sh` — fast sanity check: required files, shell syntax,
+  fstab/twrp.flags parsing, executable bits, no binaries committed.
+- `.github/workflows/validate.yml` — CI validation running `check-tree.sh`
+  and `shellcheck` on push/PR and `workflow_dispatch`.
 
 ---
 

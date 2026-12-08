@@ -38,7 +38,7 @@ The complete about section is published as `about.html` in this repository, mode
 | Section | Contents |
 |---------|----------|
 | **Build** | Recovery product, version, platform, build type, target device |
-| **Build Components** | Recovery core, vendor, device tree, kernel, UI, audio bridge, personality engine, decryption, touch firmware, boot header, dynamic partitions |
+| **Build Components** | Recovery core, vendor, device tree, kernel, UI, audio bridge, personality engine, decryption, touch firmware, boot header, dynamic partitions, USB-OTG watcher, task profiles |
 | **Legend** | SRC (source built) / BIN (prebuilt binary firmware) |
 
 Open `about.html` for the full structured breakdown of every component in the AERA Recovery Clyra image.
@@ -50,4 +50,6 @@ Open `about.html` for the full structured breakdown of every component in the AE
 * **Unified Dual-Device Compatibility** — Eliminates the "This package is for ruan; device is dizi" assert error via the dynamic device personality engine.
 * **Kernel & Vendor Harmony** — Clyra-Flip Linux 6.6.192 LTS (GKI 4.0), noble6 6.6 kernel, or noble6 toffee kernel + Clyra-Vendor pure 64-bit Android 16.
 * **Multiple Kernel Sources** — Clyra-Flip (default), noble6 kernel_xiaomi_ruan-6.6, or noble6 toffee_kernel_xiaomi_ruan — selectable via `KERNEL_SOURCE`.
+* **Ramdisk-Only Recovery** — ~83 MiB, under the 100 MiB recovery partition limit. Kernel is flashed separately to the boot partition via Clyra-Flip AnyKernel zip.
 * **GitHub Actions Build** — AOSP-based build system; no local flashable-zip pipeline.
+* **CI Validation** — `validate.yml` runs `check-tree.sh` and `shellcheck` on push/PR.
