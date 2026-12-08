@@ -22,16 +22,13 @@ on:
         default: 'v1.0.1'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: aera-port-${{ github.ref }}
   cancel-in-progress: false
 
 env:
-  # Image naming:
-  #   AERA-<build status>-<build number>-<device name>-<release version>-<build date>-recovery.img
-  # e.g. AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.1-20261208-recovery.img
   BUILD_STATUS: Unofficial
   AERA_BUILD_NUMBER: R1.0
   DEVICE_NAME: RUAN-DIZI
@@ -45,6 +42,9 @@ jobs:
     steps:
       - name: Checkout Ruan/Dizi device tree
         uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
 
       - name: Install port tools
         run: |
@@ -83,6 +83,81 @@ jobs:
             sha256sum "$f" > "$f.sha256"
           done
           cat *.sha256
+
+      - name: Update CHANGELOG.md
+        if: success()
+        run: |
+          BUILD_DATE=$(date -u +%Y-%m-%d)
+          IMG="${{ steps.port.outputs.IMG }}"
+          ZIP="${IMG%.img}.zip"
+
+          # Build changelog entry using printf to avoid heredoc/YAML issues
+          {
+            echo ""
+            echo "## [${RELEASE_VERSION}] - ${BUILD_DATE}"
+            echo ""
+            echo "### Fixed"
+            echo ""
+            echo "- Ported AERA recovery from donor device via GitHub Actions port pipeline"
+            echo "- Unified ramdisk-only recovery (~83 MiB, under 100 MiB partition limit)"
+            echo "- Kernel flashed separately to boot partition via Clyra-Flip AnyKernel zip"
+          } > /tmp/changelog-entry.md
+
+          # Insert new entry after header (lines 1-3) in CHANGELOG.md
+          head -3 CHANGELOG.md > /tmp/changelog-new.md
+          cat /tmp/changelog-entry.md >> /tmp/changelog-new.md
+          tail -n +4 CHANGELOG.md >> /tmp/changelog-new.md
+          mv /tmp/changelog-new.md CHANGELOG.md
+
+          # Show updated changelog head
+          head -20 CHANGELOG.md
+
+      - name: Commit and push CHANGELOG.md
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "docs(changelog): add ${RELEASE_VERSION} release entry"
+            git push origin main
+          fi
+
+      - name: Create GitHub Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ RELEASE_VERSION }}
+          name: AERA Recovery ${{ env.RELEASE_VERSION }} - Ruan/Dizi
+          body: |
+            # AERA Recovery ${{ env.RELEASE_VERSION }} for Ruan & Dizi
+
+            Unified ramdisk-only recovery (~83 MiB) for Redmi Pad Pro 5G (ruan)
+            and Redmi Pad Pro Wi-Fi (dizi) on Qualcomm SM7435 (parrot).
+
+            ## Assets
+
+            - **recovery.img**: Flash to recovery partition
+            - **recovery.zip**: Flashable ZIP installer
+            - **.sha256**: Checksums for verification
+
+            ## Installation
+
+            1. Flash the kernel to boot partition (Clyra-Flip AnyKernel zip)
+            2. Flash recovery.img to recovery partition
+            3. Reboot to recovery
+
+            ## Device Personality
+
+            The recovery uses a dynamic personality engine that detects ruan vs dizi
+            at runtime. No separate builds needed.
+          files: |
+            artifacts/*
+            !artifacts/*.sha256
+          draft: false
+          prerelease: false
 
       - name: Upload ported recovery image and log
         if: always()
