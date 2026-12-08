@@ -201,6 +201,14 @@ port/port-aera.sh <donor.zip|donor.img|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v
 - `.github/workflows/validate.yml` — CI validation running `check-tree.sh`
   and `shellcheck` on push/PR and `workflow_dispatch`.
 
+### Retrieving logs without a computer
+
+The recovery runs `logsaver.sh`, which keeps a readable snapshot at
+**`<storage>/AERA/logs.md`** (internal `Download`, microSD or USB-OTG —
+whichever is writable first, retried until storage mounts). It contains the
+recovery log, kernel log tail and boot/identity properties, so a tester can
+copy it from device storage without `adb pull`.
+
 ---
 
 ## Repository About Section

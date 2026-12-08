@@ -113,6 +113,7 @@ system/bin/aera-audio-bootstrap
 system/bin/runatboot.sh
 system/bin/pre_rom_flash.sh
 system/bin/otg-watch.sh
+system/bin/logsaver.sh
 system/etc/recovery.fstab
 system/etc/twrp.flags
 system/etc/task_profiles.json

@@ -21,6 +21,7 @@ for f in \
     recovery/root/system/etc/task_profiles.json \
     recovery/root/init.recovery.qcom.rc \
     recovery/root/system/bin/otg-watch.sh \
+    recovery/root/system/bin/logsaver.sh \
     recovery/root/system/bin/unified-script.sh \
     recovery/root/system/bin/set-device \
     recovery/root/system/bin/runatboot.sh \

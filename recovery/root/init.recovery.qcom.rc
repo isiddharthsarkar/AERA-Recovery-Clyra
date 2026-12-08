@@ -94,13 +94,24 @@ on boot
     chmod 0755 /system/bin/set-device
     chmod 0755 /system/bin/runatboot.sh
     chmod 0755 /system/bin/otg-watch.sh
+    chmod 0755 /system/bin/logsaver.sh
     start unified-script
     start runatboot
     start otg_watch
+    start logsaver
     setprop sys.usb.config adb,mtp
 
 # Maintains a stable /dev/block/usb_otg symlink for USB-OTG storage.
 service otg_watch /system/bin/otg-watch.sh
+    class late_start
+    user root
+    group root
+    seclabel u:r:recovery:s0
+
+# Persists /tmp/recovery.log to <storage>/AERA/logs.md so logs can be
+# retrieved from device storage without a computer (internal Download,
+# microSD or USB-OTG; retries until storage is writable).
+service logsaver /system/bin/logsaver.sh
     class late_start
     user root
     group root
