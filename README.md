@@ -197,7 +197,9 @@ port/port-aera.sh <donor.zip|donor.img|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v
 > landscape (`RUAN_LANDSCAPE=true`, `TW_ROTATION := 90`) require a source
 > build with
 > `patches/bootable/recovery/0001-aeraui-Use-a-16-10-canvas-for-ruan.patch`
-> applied (see `BUILD-AERA.md`).
+> applied (see `BUILD-AERA.md`). The runtime rotation toggle in Quick
+> Settings can also corrupt the display in ported builds (compiled UI
+> transform mismatch) - prefer the source-build rotation setting.
 
 ## Tree Scripts & CI Validation
 

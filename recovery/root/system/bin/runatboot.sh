@@ -51,13 +51,16 @@ try_modprobe() {
     return 1
 }
 
-# Touch/pen, charger/battery and PMIC glue. The health HAL reads
-# /sys/class/power_supply, which only appears once the charger driver loads.
+# Touch/pen, charger/battery, Wi-Fi and PMIC/USB glue. The health HAL reads
+# /sys/class/power_supply, which only appears once the charger driver loads;
+# Wi-Fi needs the CNSS stack before wpa_supplicant can bring the radio up.
 load_vendor_drivers() {
     for mod in \
         xiaomi_touch focaltech_touch focaltech_fts goodix_core goodix_fod \
         qti_battery_charger_main qti_battery_charger pmic_glink_altmode pmic_glink \
-        ucsi_glink dwc3-msm
+        ucsi_glink dwc3-msm \
+        cnss2 cnss_prealloc cnss_utils cnss_nl mi_cnss_statistic \
+        cnss_plat_ipc_qmi_svc wlan_firmware_service qca_cld3_qca6750
     do
         try_modprobe "$mod"
     done

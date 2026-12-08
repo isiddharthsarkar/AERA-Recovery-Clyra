@@ -102,11 +102,13 @@ mkdir -p "$WORK/root"
 (cd "$WORK/root" && cpio -idm --quiet < "$WORK/ramdisk.cpio")
 
 # ------------------------------------------------------------ Clyra overlay
-# Only the device fixes are overlaid. init.recovery.usb.rc is intentionally
-# not overlaid (the donor's USB handling must stay), and no prop.default is
-# shipped (the personality engine sets identity at runtime).
+# Only the device fixes are overlaid. No prop.default is shipped (the
+# personality engine sets identity at runtime). init.recovery.usb.rc is the
+# USB gadget init from the working noble6 tree, matching the init and vendor
+# KeyMint stack we ship.
 OVERLAY_FILES="
 init.recovery.qcom.rc
+init.recovery.usb.rc
 system/bin/unified-script.sh
 system/bin/set-device
 system/bin/aera-audio-bootstrap

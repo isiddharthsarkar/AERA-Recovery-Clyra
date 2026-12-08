@@ -7,6 +7,31 @@ Newest entries first. Per-run details also live in
 
 ---
 
+## Hardware report v1.0.7 (ruan): rotation glitch, Wi-Fi off, adb/MTP off
+
+**Symptoms:** Home / Plugin Manager / Reboot pages render fine; toggling
+Rotation in Quick Settings garbles the display (pixelated stripes); Wi-Fi
+toggle fails ("Wi-Fi action failed", radio disabled); PC connection shows
+Off (no adb/MTP).
+
+**Analysis:**
+1. Rotation: the transform is compiled into the AERA UI binary. A ported
+   image reuses the donor's binary, so the runtime rotation toggle can
+   mismatch the framebuffer stride on this panel. Not fixable by overlay;
+   use the source build's `RUAN_LANDSCAPE`/`TW_ROTATION` instead.
+2. Wi-Fi: the CNSS stack was not loaded by `runatboot.sh` (only touch /
+   charger / PMIC / USB modules were). The radio stays down without
+   `cnss2` + `qca_cld3_*` + firmware service.
+3. adb/MTP: the port kept the donor's USB init while the rest of the
+   ramdisk now uses the noble6 init/vendor stack. The proven noble6
+   `init.recovery.usb.rc` is now overlaid as well.
+
+**Fix:** Wi-Fi modules added to the `runatboot.sh` load list;
+`init.recovery.usb.rc` added to the port overlay; rotation limitation
+documented in README.
+
+---
+
 ## Stuck on AERA logo (Android 16 tester, v1.0.1-v1.0.3)
 
 **Root cause (confirmed against the working noble6
