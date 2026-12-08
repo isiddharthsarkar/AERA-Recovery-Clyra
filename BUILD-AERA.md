@@ -1,8 +1,8 @@
-# Building Real AERA Recovery for Clyra (ruan & dizi)
+# Building Real AERA Recovery for Ruan/Dizi
 
 This document describes how to build **genuine AERA Recovery** (the real
 `android_bootable_recovery` core from https://github.com/AERA-Recovery) for the
-Clyra device tree (`device/xiaomi/clyra`) in this repo.
+Ruan/Dizi device tree (`device/xiaomi/ruan`) in this repo.
 
 ## ⚠️ Important: this cannot be built on this phone
 
@@ -18,18 +18,19 @@ Build on a proper Linux workstation/server instead.
 
 ## What is already in this repo
 
-The real AERA device tree has been added under `device/xiaomi/clyra`:
+The real AERA device tree has been added under `device/xiaomi/ruan`:
 
 | File | Purpose |
 |------|---------|
 | `BoardConfig.mk` | AERA `AERA_*` config namespace, SM7435/parrot, boot header v4, A/B, dynamic partitions, FBE crypto, multi-device assert targets |
-| `device.mk` | Product inheritance (`base.mk`, `core_64_bit_only`, `virtual_ab_ota`, `vendor/twrp/config/common.mk`, `aera_clyra.mk`) |
-| `aera_clyra.mk` | AERA UI/display settings for Redmi Pad Pro 12.1" 2560×1600 120Hz |
-| `twrp_clyra.mk` | Product definition (`PRODUCT_NAME := twrp_clyra`) |
-| `AndroidProducts.mk` | Product makefiles + lunch choices (`twrp_clyra-eng`, `twrp_clyra-userdebug`) |
+| `device.mk` | Product inheritance (`base.mk`, `core_64_bit_only`, `virtual_ab_ota`, `vendor/twrp/config/common.mk`, `aera_ruan.mk`) |
+| `aera_ruan.mk` | AERA UI/display settings for Redmi Pad Pro 12.1" 2560×1600 120Hz |
+| `twrp_ruan.mk` | Product definition (`PRODUCT_NAME := twrp_ruan`) |
+| `twrp_dizi.mk` | Product definition (`PRODUCT_NAME := twrp_dizi`) |
+| `AndroidProducts.mk` | Product makefiles + lunch choices (`twrp_ruan-eng`, `twrp_ruan-userdebug`, `twrp_dizi-eng`, `twrp_dizi-userdebug`) |
 | `vendorsetup.sh` | AERA env vars (`AERA_BUILD_STATUS`, `AERA_TARGET_DEVICES`, etc.) |
 | `system.prop` / `vendor.prop` | Device properties |
-| `board-info.txt` | `require board=parrot|ruan|dizi|clyra` |
+| `board-info.txt` | `require board=parrot|ruan|dizi` |
 | `Android.mk` / `Android.bp` | Soong/Blueprint module definitions |
 | `prebuilt/kernel-configs/` | Clyra-Flip kernel configs (parrot_GKI, ruan_GKI, dizi_GKI, *_android17, debugfs) |
 
@@ -120,22 +121,22 @@ from Clyra-Flip releases and placed at `prebuilt/kernel` (not stored in git).
 ```bash
 cd aera-build
 source build/envsetup.sh
-lunch twrp_clyra-eng
+lunch twrp_ruan-eng
 mka adbd recoveryimage
 ```
 
-Artifacts appear in `out/target/product/clyra/` as `recovery.img`.
+Artifacts appear in `out/target/product/ruan/` as `recovery.img`.
 
 ### 4. Flash
 
 ```bash
-fastboot flash recovery out/target/product/clyra/recovery.img
+fastboot flash recovery out/target/product/ruan/recovery.img
 fastboot reboot recovery
 ```
 
 ## Device-support ideas preserved (from OrangeFox → AERA)
 
-The Clyra tree keeps these OrangeFox-inspired device-support features inside the
+The Ruan/Dizi tree keeps these OrangeFox-inspired device-support features inside the
 real AERA structure:
 
 - **Multi-device personality** — `unified-script.sh` detects `ruan` (5G, cellular
@@ -148,4 +149,4 @@ real AERA structure:
   either device pass.
 - **Multi-device assert targets** — `ro.twrp.target.devices` /
   `TARGET_OTA_ASSERT_DEVICE` includes `ruan,dizi,dizi_global,dizi_in,dizi_cn,
-  ruan_global,ruan_in,garnet,clyra`.
+  ruan_global,ruan_in`.

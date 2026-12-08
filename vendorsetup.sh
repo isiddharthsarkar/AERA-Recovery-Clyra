@@ -1,26 +1,35 @@
 #
 # Copyright (C) 2024-2026 The AERA Recovery Project
-# Clyra (ruan / dizi) Vendorsetup Script — real AERA Recovery
+# Ruan/Dizi Vendorsetup Script — real AERA Recovery
 # Target: Xiaomi Redmi Pad Pro 5G & Redmi Pad Pro Wi-Fi
 #
 
-FDEVICE="clyra"
+FDEVICES="ruan dizi"
 
 aera_get_target_device() {
 	local script_path
 	script_path="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-	if echo "$script_path" | grep -q "$FDEVICE"; then
-		AERA_BUILD_DEVICE="$FDEVICE"
-	elif echo "$0" | grep -q "$FDEVICE"; then
-		AERA_BUILD_DEVICE="$FDEVICE"
-	fi
+	for d in $FDEVICES; do
+		if echo "$script_path" | grep -q "$d"; then
+			AERA_BUILD_DEVICE="$d"
+			break
+		fi
+	done
 }
 
 if [ -z "$AERA_BUILD_DEVICE" ]; then
 	aera_get_target_device
 fi
 
-if [ "$AERA_BUILD_DEVICE" = "$FDEVICE" ]; then
+FOUND=0
+for d in $FDEVICES; do
+	if [ "$AERA_BUILD_DEVICE" = "$d" ]; then
+		FOUND=1
+		break
+	fi
+done
+
+if [ "$FOUND" = "1" ]; then
 	echo "Detected build device: $AERA_BUILD_DEVICE"
 
 	# AERA device build settings
@@ -39,9 +48,6 @@ if [ "$AERA_BUILD_DEVICE" = "$FDEVICE" ]; then
 	export AERA_USE_LZ4_BINARY=1
 	export AERA_USE_SED_BINARY=1
 	export AERA_USE_XZ_UTILS=1
-	export AERA_USE_ZSTD_BINARY=1
-	export AERA_DELETE_AROMAFM=1
-	export AERA_REMOVE_AAPT=1
 	export AERA_USE_BUSYBOX_BINARY=1
 	export AERA_USE_GREP_BINARY=1
 
@@ -57,12 +63,12 @@ if [ "$AERA_BUILD_DEVICE" = "$FDEVICE" ]; then
 	export AERA_ALLOW_EARLY_SETTINGS_LOAD=1
 	export AERA_RESET_SETTINGS="disabled"
 
-	# Unified Multi-Device Assert Target Registration (ruan & dizi)
-	export TARGET_DEVICE_ALT="ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,garnet,clyra"
+	# Multi-Device Assert Target Registration (ruan & dizi)
+	export TARGET_DEVICE_ALT="ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in"
 	export AERA_TARGET_DEVICES="$TARGET_DEVICE_ALT"
 
 	# Versioning — AERA begins at R1.0; no legacy variant or patch suffixes
-	export AERA_VERSION="1.0-Clyra-Unified"
+	export AERA_VERSION="1.0-Ruan-Dizi-Unified"
 else
 	echo "I: vendorsetup.sh skipped; device mismatch or environment issue."
 fi

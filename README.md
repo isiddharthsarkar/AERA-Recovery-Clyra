@@ -16,7 +16,7 @@
 
 **AERA Recovery Clyra** is a genuine [AERA Recovery Project](https://github.com/AERA-Recovery) device tree for the **Redmi Pad Pro 5G (`ruan`)** and **Redmi Pad Pro Wi-Fi (`dizi`)** family, powered by the **Qualcomm SM7435 (Snapdragon 7s Gen 2 / `parrot`)** platform and **Android 16 (API 36)**.
 
-This is a real AERA Recovery device tree (`device/xiaomi/clyra`) built on the AERA core (`android_bootable_recovery`, branch `aera-16.0`) — not a renamed OrangeFox recovery. It is built via **GitHub Actions** from the AOSP-based AERA build system.
+This is a real AERA Recovery device tree (`device/xiaomi/ruan`) built on the AERA core (`android_bootable_recovery`, branch `aera-16.0`) — not a renamed OrangeFox recovery. It is built via **GitHub Actions** from the AOSP-based AERA build system.
 
 This tree solves the historical device assert incompatibility found in earlier OrangeFox ports where recovery falsely reported the device as `dizi` on `ruan` hardware, causing ROM installations to abort with assertion errors.
 
@@ -38,7 +38,7 @@ Multi-device assert targets are registered so either personality passes:
 
 ```
 ro.twrp.target.devices=ruan,dizi,dizi_global,dizi_in,dizi_cn,
-ruan_global,ruan_in,garnet,clyra
+ruan_global,ruan_in
 ```
 
 ---
@@ -85,16 +85,16 @@ Genuine AERA Recovery is an AOSP-based build system:
 
 ```bash
 source build/envsetup.sh
-lunch twrp_clyra-eng
+lunch twrp_ruan-eng
 mka adbd recoveryimage
-fastboot flash recovery out/target/product/clyra/recovery.img
+fastboot flash recovery out/target/product/ruan/recovery.img
 fastboot reboot recovery
 ```
 
 The device tree provides:
 - `BoardConfig.mk` — AERA `AERA_*` config namespace, SM7435/parrot, boot header v4, A/B + dynamic super partitions, FBE v2 crypto
-- `device.mk` / `aera_clyra.mk` / `twrp_clyra.mk` — AERA product definition
-- `AndroidProducts.mk` — lunch choices (`twrp_clyra-eng`, `twrp_clyra-userdebug`)
+- `device.mk` / `aera_ruan.mk` / `twrp_ruan.mk` — AERA product definition
+- `AndroidProducts.mk` — lunch choices (`twrp_ruan-eng`, `twrp_ruan-userdebug`, `twrp_dizi-eng`, `twrp_dizi-userdebug`)
 - `vendorsetup.sh` — AERA environment variables
 
 > The AOSP build workflow was removed from this repository: a full AOSP sync does
@@ -213,7 +213,7 @@ The full repository about section (build summary, components, and legend) is pub
 **Quick reference:**
 * **Description**: Unofficial AERA Recovery for Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra". Genuine AERA Recovery core (`android_bootable_recovery` aera-16.0) with dynamic multi-device personality detection to resolve ROM assert mismatch bugs.
 * **Website**: `https://github.com/AERA-Recovery`
-* **Topics / Tags**: `aera-recovery`, `ruan`, `dizi`, `clyra`, `redmi-pad-pro`, `redmi-pad-pro-5g`, `sm7435`, `snapdragon-7s-gen-2`, `android-16`, `custom-recovery`, `aera`, `clyra-flip`, `clyra-vendor`, `qualcomm-parrot`
+* **Topics / Tags**: `aera-recovery`, `ruan`, `dizi`, `redmi-pad-pro`, `redmi-pad-pro-5g`, `sm7435`, `snapdragon-7s-gen-2`, `android-16`, `custom-recovery`, `aera`, `clyra-flip`, `clyra-vendor`, `qualcomm-parrot`
 
 ---
 

@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Clyra device tree. The recovery build is driven by the product makefiles
-# (twrp_clyra.mk -> device.mk -> aera_clyra.mk); no local modules are defined.
+# (twrp_ruan.mk -> device.mk -> aera_ruan.mk); no local modules are defined.
 #
 
 LOCAL_PATH := $(call my-dir)

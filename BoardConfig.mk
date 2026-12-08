@@ -7,7 +7,7 @@
 # Device: Xiaomi Redmi Pad Pro 5G (ruan) & Redmi Pad Pro (dizi) — Unified "Clyra"
 # Platform: Qualcomm SM7435 (Snapdragon 7s Gen 2 / parrot)
 # Recovery: AERA Recovery (real AERA core, android_bootable_recovery)
-# Device tree: device/xiaomi/clyra
+# Device tree: device/xiaomi/ruan
 #
 
 # Allow building with a minimal manifest
@@ -26,7 +26,7 @@ TARGET_USES_64_BIT_BINDER := true
 
 # Bootloader
 TARGET_NO_BOOTLOADER := true
-TARGET_BOOTLOADER_BOARD_NAME := clyra
+TARGET_BOOTLOADER_BOARD_NAME := parrot
 TARGET_USES_UEFI := true
 
 # Platform — Qualcomm SM7435 (parrot)
@@ -226,7 +226,7 @@ TARGET_SCREEN_DENSITY := 320
 # Multi-Device assert targets (OrangeFox-inspired device-support idea:
 # single recovery image serves both ruan & dizi; unified-script.sh picks
 # the active personality at runtime, set-device lets the user override)
-TARGET_OTA_ASSERT_DEVICE := ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,clyra
+TARGET_OTA_ASSERT_DEVICE := ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in
 
 # Vendor modules loaded into the recovery ramdisk
 AERA_LOAD_VENDOR_MODULES := "rproc_qcom_common.ko qcom_q6v5.ko qcom_q6v5_pas.ko qcom_esoc.ko qcom_sysmon.ko qcom_smd.ko qcom_glink_smem.ko qcom_glink.ko pdr_interface.ko qmi_helpers.ko audio_pkt_dlkm.ko audio_prm_dlkm.ko wsa883x_dlkm.ko xiaomi_touch.ko goodix_core.ko focaltech_fts.ko cnss2.ko msm_kgsl.ko"

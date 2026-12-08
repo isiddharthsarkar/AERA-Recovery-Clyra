@@ -215,7 +215,7 @@ DEVICE=$(detect_device)
 log "Target personality selected: $DEVICE"
 
 # Multi-device assert targets (Allows both ruan and dizi ROM packages to flash cleanly)
-TARGET_DEVICES="ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,garnet,clyra"
+TARGET_DEVICES="ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in"
 resetprop "ro.twrp.target.devices" "$TARGET_DEVICES"
 resetprop "ro.aera.target.devices" "$TARGET_DEVICES"
 resetprop "ro.orangefox.target.devices" "$TARGET_DEVICES"
@@ -240,7 +240,7 @@ resetprop "ro.product.board" "parrot"
 resetprop "ro.board.platform" "parrot"
 resetprop "ro.build.characteristics" "tablet"
 resetprop "ro.recovery.service" "AERA"
-resetprop "ro.aera.version" "1.0-Clyra"
+resetprop "ro.aera.version" "1.0-Ruan-Dizi"
 
 # Display properties for Redmi Pad Pro (2560x1600, 120Hz)
 resetprop "ro.sf.lcd_density" "280"

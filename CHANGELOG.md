@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **AERA Recovery Clyra** (`ruan` & `dizi`).
+All notable changes to **AERA Recovery Ruan/Dizi** (`ruan` & `dizi`).
 
 ## [v1.0.0] - 2026-12-07
 
@@ -9,14 +9,14 @@ First unified release for the Redmi Pad Pro 5G (`ruan`) and Redmi Pad Pro Wi-Fi
 
 ### Added
 
-- Genuine AERA Recovery device tree for Clyra (`device/xiaomi/clyra`), built on
+- Genuine AERA Recovery device tree for Ruan/Dizi (`device/xiaomi/ruan`), built on
   `android_bootable_recovery` (`aera-16.0`), Android 16 (API 36).
 - Unified multi-device personality engine (`unified-script.sh`) with six
   detection layers: manual override, bootloader properties, kernel cmdline,
   devicetree model/compatible, cellular baseband, modem NVRAM.
 - Runtime identity switcher `set-device ruan|dizi`.
 - Multi-device assert targets: `ruan,dizi,dizi_global,dizi_in,dizi_cn,
-  ruan_global,ruan_in,garnet,clyra`.
+  ruan_global,ruan_in`.
 - AERA audio bridge with quad-speaker rotation (AERA PR #41).
 - Novatek NT36532 touch firmware for BOE and CSOT panels.
 - Clyra-Flip Linux 6.6.192 LTS (GKI 4.0) kernel configs, kept byte-identical
@@ -26,13 +26,13 @@ First unified release for the Redmi Pad Pro 5G (`ruan`) and Redmi Pad Pro Wi-Fi
 - GitHub Actions pipelines: three-job AOSP build (`kernel-image`,
   `build-recovery`, `verify-image`) and a low-disk port workflow.
 - Porting toolchain (`port/bootimg_v4.py`, `port/port-aera.sh`) that ports an
-  existing AERA recovery from a donor device, overlays the Clyra fixes and
+  existing AERA recovery from a donor device, overlays the device fixes and
   repacks a boot header v4 image.
 
 ### Changed
 
 - Replaced the OrangeFox re-skin pipeline with a real AERA device tree
-  structure (`AERA_*` namespace, `aera_clyra.mk`, `twrp_clyra.mk`).
+  structure (`AERA_*` namespace, `aera_ruan.mk`, `twrp_ruan.mk`).
 - Recovery fstab now tries erofs first (the actual filesystem on these
   devices), with ext4 fallback entries.
 - Documentation: README, ABOUT.md, structured `about.html`, BUILD-AERA.md.

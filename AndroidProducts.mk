@@ -6,8 +6,11 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/twrp_clyra.mk
+    $(LOCAL_DIR)/twrp_ruan.mk \
+    $(LOCAL_DIR)/twrp_dizi.mk
 
 COMMON_LUNCH_CHOICES := \
-    twrp_clyra-eng \
-    twrp_clyra-userdebug
+    twrp_ruan-eng \
+    twrp_ruan-userdebug \
+    twrp_dizi-eng \
+    twrp_dizi-userdebug

@@ -7,7 +7,7 @@
 # Clyra (ruan / dizi) device makefile — real AERA Recovery device tree
 #
 
-DEVICE_PATH := device/xiaomi/clyra
+DEVICE_PATH := device/xiaomi/ruan
 
 # Base product configuration
 $(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
@@ -24,7 +24,7 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 $(call inherit-product, vendor/twrp/config/common.mk)
 
 # Device-specific AERA configuration
-$(call inherit-product, $(DEVICE_PATH)/aera_clyra.mk)
+$(call inherit-product, $(DEVICE_PATH)/aera_ruan.mk)
 
 # Recovery ramdisk files.
 # init.recovery.qcom.rc is imported by AERA's init via

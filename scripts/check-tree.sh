@@ -14,7 +14,7 @@ fail() { printf '  FAIL %s\n' "$*"; FAILED=$((FAILED + 1)); }
 
 echo "== required files =="
 for f in \
-    AndroidProducts.mk BoardConfig.mk device.mk aera_clyra.mk twrp_clyra.mk \
+    AndroidProducts.mk BoardConfig.mk device.mk aera_ruan.mk twrp_ruan.mk twrp_dizi.mk \
     vendorsetup.sh \
     recovery/root/system/etc/recovery.fstab \
     recovery/root/system/etc/twrp.flags \
