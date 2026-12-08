@@ -19,7 +19,7 @@ on:
       release_version:
         description: 'Release version name/number used in the image name'
         required: false
-        default: 'v1.0.0'
+        default: 'v1.0.1'
 
 permissions:
   contents: read
@@ -31,11 +31,11 @@ concurrency:
 env:
   # Image naming:
   #   AERA-<build status>-<build number>-<device name>-<release version>-<build date>-recovery.img
-  # e.g. AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-20261207-recovery.img
+  # e.g. AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.1-20261208-recovery.img
   BUILD_STATUS: Unofficial
   AERA_BUILD_NUMBER: R1.0
   DEVICE_NAME: RUAN-DIZI
-  RELEASE_VERSION: ${{ github.event.inputs.release_version || 'v1.0.0' }}
+  RELEASE_VERSION: ${{ github.event.inputs.release_version || 'v1.0.1' }}
 
 jobs:
   port:

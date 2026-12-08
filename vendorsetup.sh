@@ -68,7 +68,7 @@ if [ "$FOUND" = "1" ]; then
 	export AERA_TARGET_DEVICES="$TARGET_DEVICE_ALT"
 
 	# Versioning — AERA begins at R1.0; no legacy variant or patch suffixes
-	export AERA_VERSION="1.0-Ruan-Dizi-Unified"
+	export AERA_VERSION="1.0.1-Ruan-Dizi-Unified"
 else
 	echo "I: vendorsetup.sh skipped; device mismatch or environment issue."
 fi

@@ -240,7 +240,7 @@ resetprop "ro.product.board" "parrot"
 resetprop "ro.board.platform" "parrot"
 resetprop "ro.build.characteristics" "tablet"
 resetprop "ro.recovery.service" "AERA"
-resetprop "ro.aera.version" "1.0-Ruan-Dizi"
+resetprop "ro.aera.version" "1.0.1-Ruan-Dizi"
 
 # Display properties for Redmi Pad Pro (2560x1600, 120Hz)
 resetprop "ro.sf.lcd_density" "280"

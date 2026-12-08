@@ -2,6 +2,24 @@
 
 All notable changes to **AERA Recovery Ruan/Dizi** (`ruan` & `dizi`).
 
+## [v1.0.1] - 2026-12-08
+
+### Fixed
+
+- Resolved CI validation failures in `check-tree.sh` (removed nonexistent `ci/*.sh` check, allowed `prebuilt/kernel-configs/*`, made `vendorsetup.sh` executable)
+- Renamed device codename from `clyra` to `ruan/dizi` product naming (`twrp_ruan`, `twrp_dizi`, `aera_ruan.mk`)
+- Removed `garnet` and `clyra` from OTA assert targets
+- Added `import /init.recovery.qcom_decrypt.rc` for FBE v2 decryption
+- Added `otg-watch.sh` USB-OTG watcher service
+- Corrected display resolution to native 1600×2560 portrait
+- Corrected brightness path to `ae00000.qcom,mdss_mdp` backlight node
+- Disabled haptics (tablet has no vibration motor)
+- Added `libexpat` device module for key handling
+- Added `task_profiles.json` and `bbx_applets.lst` to ramdisk
+- Added `scripts/fetch-prebuilts.sh` and `scripts/check-tree.sh`
+- Added `.github/workflows/validate.yml` for CI validation
+- Bumped version from v1.0.0 to v1.0.1
+
 ## [v1.0.0] - 2026-12-07
 
 First unified release for the Redmi Pad Pro 5G (`ruan`) and Redmi Pad Pro Wi-Fi

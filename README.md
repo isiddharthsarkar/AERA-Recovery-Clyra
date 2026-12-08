@@ -126,7 +126,7 @@ The port:
    `otg-watch.sh`, `recovery.fstab`, `twrp.flags`, `task_profiles.json`,
    `bbx_applets.lst`, Novatek touch firmware),
 4. repacks the boot image (header v4, same geometry as the donor) as
-   **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<build date>-recovery.img`**
+   **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.1-<build date>-recovery.img`**
    and verifies magic, header version and the 100 MiB partition limit.
 
 ### CI Validation
@@ -138,10 +138,10 @@ stage kernel Image, dtb, modules and Novatek touch firmware (not committed to
 git).
 
 Install the result in two steps:
-1. Flash **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.img`** to
+1. Flash **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.1-<date>-recovery.img`** to
    the recovery partition:
    ```bash
-   fastboot flash recovery AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.img
+   fastboot flash recovery AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.1-<date>-recovery.img
    ```
 2. Flash the **Clyra-Flip kernel** to the boot partition separately
    (e.g. the Clyra-Flip AnyKernel zip) — the recovery image is ramdisk-only
@@ -155,12 +155,12 @@ Releases):
 
 | Asset | Name |
 |-------|------|
-| Recovery image | `AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.img` (~83 MiB) |
-| Flashable ZIP | `AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.zip` (~90–95 MiB) |
+| Recovery image | `AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.1-<date>-recovery.img` (~83 MiB) |
+| Flashable ZIP | `AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.1-<date>-recovery.zip` (~90–95 MiB) |
 | Checksums | `.sha256` files for each artifact |
 | Port log | `port.log` |
 
-Artifact name: `AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<run_id>` (30-day
+Artifact name: `AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.1-<run_id>` (30-day
 retention). To publish to GitHub Releases, add a release step using
 `softprops/action-gh-release` or publish manually from the downloaded
 artifacts.
@@ -183,7 +183,7 @@ donor; `dada` (Xiaomi 15) is the fallback if peridot's build disappears.
 Run locally with:
 
 ```bash
-port/port-aera.sh <donor.zip|donor.img|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-20261207-recovery.img
+port/port-aera.sh <donor.zip|donor.img|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.1-20261208-recovery.img
 ```
 
 > Porting reuses the donor's recovery binaries and vendor HALs, so some
