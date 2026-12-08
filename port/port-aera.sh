@@ -47,15 +47,16 @@ download_if_url() {
 DONOR_LOCAL=$(download_if_url "$DONOR_IN" "$WORK/donor-download")
 DONOR_DIR="$WORK/donor"
 mkdir -p "$DONOR_DIR"
-case "$DONOR_LOCAL" in
-    *.zip)
-        unzip -o -q "$DONOR_LOCAL" -d "$DONOR_DIR"
-        RECOVERY_IMG=$(find "$DONOR_DIR" -name 'recovery.img' | head -1)
-        ;;
-    *)
-        RECOVERY_IMG="$DONOR_LOCAL"
-        ;;
-esac
+# Detect the donor type by file magic, not by extension: release URLs often
+# have no .zip suffix (e.g. .../downloads/<uuid>).
+if [ "$(head -c2 "$DONOR_LOCAL")" = "PK" ]; then
+    log "donor package is a ZIP archive"
+    unzip -o -q "$DONOR_LOCAL" -d "$DONOR_DIR"
+    RECOVERY_IMG=$(find "$DONOR_DIR" -name 'recovery.img' | head -1)
+    [ -n "${RECOVERY_IMG:-}" ] || RECOVERY_IMG=$(find "$DONOR_DIR" -iname '*.img' | head -1)
+else
+    RECOVERY_IMG="$DONOR_LOCAL"
+fi
 [ -n "${RECOVERY_IMG:-}" ] || { log "recovery.img not found in donor package"; exit 1; }
 log "donor recovery image: $RECOVERY_IMG"
 
@@ -114,7 +115,6 @@ system/bin/pre_rom_flash.sh
 system/bin/otg-watch.sh
 system/etc/recovery.fstab
 system/etc/twrp.flags
-system/etc/bbx_applets.lst
 system/etc/task_profiles.json
 "
 for f in $OVERLAY_FILES; do
@@ -128,6 +128,15 @@ for f in $OVERLAY_FILES; do
     log "overlaid $f"
 done
 
+# bbx_applets.lst lives at recovery/root/bbx_applets.lst but belongs at
+# /system/etc/bbx_applets.lst in the ramdisk (runatboot.sh reads it there;
+# device.mk installs it the same way).
+if [ -f "$ROOT/recovery/root/bbx_applets.lst" ]; then
+    mkdir -p "$WORK/root/system/etc"
+    cp -f "$ROOT/recovery/root/bbx_applets.lst" "$WORK/root/system/etc/bbx_applets.lst"
+    log "overlaid bbx_applets.lst -> system/etc/"
+fi
+
 # Touch controller firmware (Novatek, BOE + CSOT panels)
 if [ -d "$ROOT/recovery/root/vendor/firmware" ]; then
     mkdir -p "$WORK/root/vendor/firmware"
@@ -138,8 +147,13 @@ fi
 # ------------------------------------------------------------ ramdisk repack
 (
     cd "$WORK/root"
-    if ! find . -print0 | cpio --null --owner 0:0 -o -H newc --quiet > "$WORK/ramdisk.cpio" 2>/dev/null; then
-        find . -print0 | cpio --null -o -H newc --quiet > "$WORK/ramdisk.cpio"
+    if find . -print0 | cpio --null --owner 0:0 -o -H newc --quiet > "$WORK/ramdisk.cpio" 2>/dev/null; then
+        :
+    elif find . -print0 | cpio --null -o -H newc --quiet > "$WORK/ramdisk.cpio" 2>/dev/null; then
+        :
+    else
+        # toybox cpio (no --null/--owner support)
+        find . | cpio -o -H newc --quiet > "$WORK/ramdisk.cpio"
     fi
 )
 compress < "$WORK/ramdisk.cpio" > "$UNPACKED/ramdisk"
