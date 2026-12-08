@@ -144,6 +144,16 @@ if [ -d "$ROOT/recovery/root/vendor/firmware" ]; then
     log "overlaid vendor/firmware ($(ls "$WORK/root/vendor/firmware" | wc -l) files)"
 fi
 
+# ------------------------------------------------------------ release stamp
+# Record the release version in the ramdisk so the recovery reports the
+# version that was actually shipped (unified-script.sh reads this at boot
+# and sets ro.aera.version).
+if [ -n "${RELEASE_VERSION:-}" ]; then
+    mkdir -p "$WORK/root/system/etc"
+    printf '%s\n' "$RELEASE_VERSION" > "$WORK/root/system/etc/aera-release"
+    log "stamped release version: $RELEASE_VERSION"
+fi
+
 # ------------------------------------------------------------ ramdisk repack
 (
     cd "$WORK/root"

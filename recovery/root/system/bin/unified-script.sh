@@ -240,10 +240,15 @@ resetprop "ro.product.board" "parrot"
 resetprop "ro.board.platform" "parrot"
 resetprop "ro.build.characteristics" "tablet"
 resetprop "ro.recovery.service" "AERA"
-resetprop "ro.aera.version" "1.0.1-Ruan-Dizi"
 
-# Display properties for Redmi Pad Pro (2560x1600, 120Hz)
-resetprop "ro.sf.lcd_density" "280"
+# Release version: stamped by the port/build into /system/etc/aera-release
+# so the recovery always reports the version that was actually shipped.
+AERA_VERSION="1.0.1-Ruan-Dizi"
+[ -f /system/etc/aera-release ] && AERA_VERSION=$(cat /system/etc/aera-release 2>/dev/null | tr -d ' \r\n')
+resetprop "ro.aera.version" "$AERA_VERSION"
+
+# Display properties for Redmi Pad Pro (1600x2560 native portrait, 120Hz)
+resetprop "ro.sf.lcd_density" "320"
 resetprop "ro.sf.hwrotation" "0"
 resetprop "ro.sf.fake_camera" "0"
 
