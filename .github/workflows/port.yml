@@ -129,7 +129,7 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ RELEASE_VERSION }}
+          tag_name: ${{ env.RELEASE_VERSION }}
           name: AERA Recovery ${{ env.RELEASE_VERSION }} - Ruan/Dizi
           body: |
             # AERA Recovery ${{ env.RELEASE_VERSION }} for Ruan & Dizi
