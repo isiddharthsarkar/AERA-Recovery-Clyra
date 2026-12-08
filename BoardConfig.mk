@@ -171,12 +171,17 @@ BOARD_USES_METADATA_PARTITION := true
 
 # Platform version must match the installed ROM: KeyMint binds keys to these
 # values and takes them once per boot. With AERA's usual 99.87.36/2099-12-31 it
-# wants a key upgrade, which it then refuses.
-PLATFORM_VERSION := 17
+# wants a key upgrade, which it then refuses. Build for an Android 16 ROM with
+# RUAN_OS_VERSION=16.
+RUAN_OS_VERSION ?= 17
+PLATFORM_VERSION := $(RUAN_OS_VERSION)
 PLATFORM_VERSION_LAST_STABLE := 99.87.36
 PLATFORM_SECURITY_PATCH := 2026-11-01
 VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
+
+# Recovery fstab (the copy installed into the ramdisk by device.mk)
+TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
 
 # Board info
 TARGET_BOARD_INFO_FILE := $(DEVICE_PATH)/board-info.txt
