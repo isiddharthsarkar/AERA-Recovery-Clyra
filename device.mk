@@ -98,7 +98,6 @@ endif
 PRODUCT_PACKAGES += \
     aera-audio-bridge \
     libaera_tinyalsa \
-    resetprop \
     toybox \
     sh \
     lpflash \

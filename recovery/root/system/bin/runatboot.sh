@@ -11,19 +11,12 @@ LOGMSG() {
     echo "I:$@" >> /tmp/recovery.log
 }
 
-substring() {
-    echo "$1" | cut -d ' ' -f "$2"
-}
-
 isloaded() {
-    f=$(lsmod | grep ^"$1")
-    c=$(substring "$f" 3)
-    c2=$(substring "$f" 4)
-    if [ -n "$c2" ] || [ -n "$c" -a "$c" != "0" ]; then
-        echo "1"
-    else
-        echo "0"
-    fi
+    # lsmod lists kernel names with underscores (dwc3_msm), while module
+    # files and modprobe use dashes (dwc3-msm): normalize before matching.
+    # Presence of the module line is enough - the "used" column may be 0.
+    name=$(echo "$1" | tr '-' '_')
+    lsmod | grep -q "^${name} " && echo "1" || echo "0"
 }
 
 # Load a module from the installed ROM's module directories.

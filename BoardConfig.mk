@@ -30,15 +30,12 @@ TARGET_USES_64_BIT_BINDER := true
 # Bootloader
 TARGET_NO_BOOTLOADER := true
 TARGET_BOOTLOADER_BOARD_NAME := parrot
-TARGET_USES_UEFI := true
 
 # Platform — Qualcomm SM7435 (parrot)
 TARGET_BOARD_PLATFORM := parrot
 TARGET_BOARD_COMMON_PLATFORM := parrot
 TARGET_BOARD_PLATFORM_GPU := qcom-adreno710
-QCOM_BOARD_PLATFORMS += sm7435
-BOARD_USES_QCOM_HARDWARE := true
-TARGET_USES_QCOM_BSP := true
+QCOM_BOARD_PLATFORMS += parrot
 
 # Kernel source selection
 # Clyra-Flip (default): Linux 6.6.192 LTS, GKI 4.0, Android 17

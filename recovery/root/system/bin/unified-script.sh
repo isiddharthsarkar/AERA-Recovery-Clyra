@@ -137,7 +137,8 @@ detect_device() {
     # Method 5: Cellular NVRAM partition check
     # A missing modem NVRAM conclusively means WiFi-only (dizi). Its presence is
     # NOT conclusive (the partition exists on the shared platform layout).
-    if [ ! -b /dev/block/bootdevice/by-name/modemst1 ] && [ ! -b /dev/block/by-name/modemst2 ]; then
+    # /dev/block/by-name is guaranteed by setup-blockdev.sh.
+    if [ ! -b /dev/block/by-name/modemst1 ] && [ ! -b /dev/block/by-name/modemst2 ]; then
         log "No cellular NVRAM partition -> dizi"
         echo "dizi"
         return
