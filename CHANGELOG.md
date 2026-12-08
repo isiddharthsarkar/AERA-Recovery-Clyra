@@ -6,6 +6,14 @@ All notable changes to **AERA Recovery Ruan/Dizi** (`ruan` & `dizi`).
 
 ### Fixed
 
+- Ported AERA recovery from donor device via GitHub Actions port pipeline
+- Unified ramdisk-only recovery (~83 MiB, under 100 MiB partition limit)
+- Kernel flashed separately to boot partition via Clyra-Flip AnyKernel zip
+
+## [v1.0.1] - 2026-12-08
+
+### Fixed
+
 - Resolved CI validation failures in `check-tree.sh` (removed nonexistent `ci/*.sh` check, allowed `prebuilt/kernel-configs/*`, made `vendorsetup.sh` executable)
 - Renamed device codename from `clyra` to `ruan/dizi` product naming (`twrp_ruan`, `twrp_dizi`, `aera_ruan.mk`)
 - Removed `garnet` and `clyra` from OTA assert targets
