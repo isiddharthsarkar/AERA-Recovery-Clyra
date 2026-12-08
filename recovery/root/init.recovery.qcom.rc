@@ -25,14 +25,20 @@ on init
 
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}
-    wait /sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode
+    wait /sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode 5
     write /sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode peripheral
-    wait /sys/class/udc/${ro.boot.usbcontroller} 1
+    wait /sys/class/udc/${ro.boot.usbcontroller} 5
+
+# /dev/block/bootdevice and /dev/block/by-name symlinks. exec_start runs
+# synchronously: the recovery binary reads the fstab only after this.
+service setup-blockdev /system/bin/setup-blockdev.sh
+    user root
+    group root
+    oneshot
+    seclabel u:r:recovery:s0
 
 on fs
-    wait /dev/block/platform/soc/${ro.boot.bootdevice}
-    symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
-    symlink /dev/block/bootdevice/by-name /dev/block/by-name
+    exec_start setup-blockdev
     write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
 
     # Mount firmware partition for modem/ADSP (absent on some dizi units is harmless)

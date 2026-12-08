@@ -114,6 +114,7 @@ system/bin/runatboot.sh
 system/bin/pre_rom_flash.sh
 system/bin/otg-watch.sh
 system/bin/logsaver.sh
+system/bin/setup-blockdev.sh
 system/etc/recovery.fstab
 system/etc/twrp.flags
 system/etc/task_profiles.json

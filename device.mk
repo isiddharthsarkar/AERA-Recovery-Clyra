@@ -42,6 +42,7 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/recovery/root/system/bin/pre_rom_flash.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/pre_rom_flash.sh \
     $(DEVICE_PATH)/recovery/root/system/bin/otg-watch.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/otg-watch.sh \
     $(DEVICE_PATH)/recovery/root/system/bin/logsaver.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/logsaver.sh \
+    $(DEVICE_PATH)/recovery/root/system/bin/setup-blockdev.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/setup-blockdev.sh \
     $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/recovery.fstab \
     $(DEVICE_PATH)/recovery/root/system/etc/twrp.flags:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/twrp.flags \
     $(DEVICE_PATH)/recovery/root/bbx_applets.lst:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/bbx_applets.lst \
