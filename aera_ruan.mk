@@ -7,8 +7,15 @@
 # screen settings
 AERA_MAINTAINER := AERA-Recovery Team
 AERA_UI_ADAPTIVE_RESOLUTION := true
+RUAN_LANDSCAPE ?= true
+ifeq ($(RUAN_LANDSCAPE),true)
+# Landscape (rotated) UI: height in 1080-wide theme units for a 2560x1600
+# framebuffer (1600 * 1080 / 2560).
+AERA_SCREEN_H := 675
+else
 # In 1080-wide theme units (matches the working noble6 AERA tree).
 AERA_SCREEN_H := 2376
+endif
 AERA_STATUS_H := 100
 AERA_HIDE_NOTCH := 0
 AERA_CLOCK_POS := 1

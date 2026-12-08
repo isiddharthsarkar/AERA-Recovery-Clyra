@@ -193,7 +193,9 @@ port/port-aera.sh <donor.zip|donor.img|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v
 >
 > The AERA UI is compiled into the donor's `recovery` binary with a fixed
 > 1440-px phone canvas. A ported image therefore keeps the donor's UI
-> scaling; the 16:10 tablet canvas (1980 wide) requires a source build with
+> scaling and orientation; the 16:10 tablet canvas (1980 wide) and forced
+> landscape (`RUAN_LANDSCAPE=true`, `TW_ROTATION := 90`) require a source
+> build with
 > `patches/bootable/recovery/0001-aeraui-Use-a-16-10-canvas-for-ruan.patch`
 > applied (see `BUILD-AERA.md`).
 
