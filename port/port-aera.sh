@@ -139,10 +139,15 @@ if [ -f "$ROOT/recovery/root/bbx_applets.lst" ]; then
 fi
 
 # Touch controller firmware (Novatek, BOE + CSOT panels)
+# Installed to /vendor/firmware AND /system/etc/firmware: the kernel searches
+# /etc/firmware first, and /vendor is a mount point on the device (the real
+# vendor partition shadows ramdisk files there - the v1.0.3 log showed
+# "Direct firmware load for novatek_ts_fw_boe.bin failed with error -2").
 if [ -d "$ROOT/recovery/root/vendor/firmware" ]; then
-    mkdir -p "$WORK/root/vendor/firmware"
+    mkdir -p "$WORK/root/vendor/firmware" "$WORK/root/system/etc/firmware"
     cp -f "$ROOT"/recovery/root/vendor/firmware/* "$WORK/root/vendor/firmware/"
-    log "overlaid vendor/firmware ($(ls "$WORK/root/vendor/firmware" | wc -l) files)"
+    cp -f "$ROOT"/recovery/root/vendor/firmware/* "$WORK/root/system/etc/firmware/"
+    log "overlaid vendor/firmware + system/etc/firmware ($(ls "$WORK/root/vendor/firmware" | wc -l) files)"
 fi
 
 # ------------------------------------------------------------ release stamp

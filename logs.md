@@ -7,6 +7,41 @@ Newest entries first. Per-run details also live in
 
 ---
 
+## v1.0.3 logs on hardware (logcat + dmesg from ruan, stock 5.10 kernel)
+
+**Symptoms:** touch dead, battery `--%`, boot ~10 s slower than needed,
+keystore2 panic loop.
+
+**Root causes found in the logs:**
+1. `NVT-ts spi0.0: Direct firmware load for novatek_ts_fw_boe.bin failed
+   with error -2` — the Novatek firmware was only installed at
+   `/vendor/firmware`, and `/vendor` is a mount point (the real vendor
+   partition shadows ramdisk files there).
+2. `charge_status UNKNOWN, charging 1, status NOT_SUPPORTED, capacity 0` and
+   no `/sys/class/power_supply/battery` node — the charger driver never
+   loaded; only 4 modules from `/lib/modules` were loaded, none from the
+   ROM's vendor module dirs.
+3. `Command 'wait /sys/kernel/boot_adsp/boot' ... took 5000ms and failed` and
+   `Command 'wait /sys/class/power_supply/battery' ... took 5000ms and
+   failed` — both sysfs nodes don't exist on the 5.10 kernel, so init
+   blocked 5 s each.
+4. `keystore2: panicked ... connect_keymint: Trying to connect to genuine
+   KeyMint service` + `Could not find
+   'android.hardware.keymaster@4.0::IKeymasterDevice/default'` — the
+   KeyMaster HAL is not installed in the donor ramdisk (known limitation,
+   non-fatal when /data is not encrypted).
+
+**Fix:**
+- Firmware installed to `/system/etc/firmware` in addition to
+  `/vendor/firmware` (device.mk + port overlay).
+- `runatboot.sh` tries every module layout (`/vendor/lib/modules[/1.1]`,
+  `/vendor_dlkm/lib/modules`, `/lib/modules`) with an `insmod` fallback and
+  loads charger/PMIC/USB modules.
+- The two failing init waits were removed; ADSP boot stays in
+  `aera-audio-bootstrap`, which checks the node exists first.
+
+---
+
 ## Validate workflow failures (runs 47996766085, 47998206888, 47999580856, 48000318444)
 
 **Failed step:** `Run check-tree.sh` (shellcheck step skipped)

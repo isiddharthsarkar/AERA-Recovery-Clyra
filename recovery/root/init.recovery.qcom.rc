@@ -40,13 +40,13 @@ on fs
     mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro context=u:object_r:firmware_file:s0
 
 on property:dev.mnt.blk.firmware=*
-    # Boot ADSP for PMIC/audio once firmware is mounted
-    write /sys/kernel/boot_adsp/boot 1
-    wait /sys/class/power_supply/battery 2
-    # Battery/charger reporting for the status bar and power menu
-    start health-hal-2-1
+    # ADSP boot and battery waits are handled by aera-audio-bootstrap,
+    # which checks that the sysfs nodes exist first (on the 5.10 kernel
+    # /sys/kernel/boot_adsp/boot and /sys/class/power_supply/battery may
+    # not be present, and init `wait` would block 5s each).
     chmod 0755 /system/bin/aera-audio-bootstrap
     start aera-audio-bootstrap
+    start health-hal-2-1
 
 # dizi: the dwc3 controller can miss the cable attach after boot and stay
 # "not attached". Re-run the attach once the gadget is up; init has no sleep,

@@ -28,14 +28,25 @@ isloaded() {
 
 # Load a module from the installed ROM's module directories.
 # The recovery boots the ROM's kernel, so the ROM's modules are the ones
-# that match it (stock 5.10 or custom 6.6).
+# that match it (stock 5.10 or custom 6.6). Layouts differ per ROM:
+#   /vendor/lib/modules/1.1   (versioned, TWRP-style)
+#   /vendor/lib/modules      (flat)
+#   /vendor_dlkm/lib/modules
+#   /lib/modules             (bundled in the recovery ramdisk)
 try_modprobe() {
     mod="$1"
     [ "$(isloaded "$mod")" = "1" ] && { LOGMSG "$mod is already loaded"; return 0; }
-    for d in /vendor/lib/modules/1.1 /tmp/vendor/lib/modules /lib/modules; do
+    for d in /vendor/lib/modules/1.1 /vendor/lib/modules /vendor_dlkm/lib/modules /tmp/vendor/lib/modules /lib/modules; do
+        [ -d "$d" ] || continue
         modprobe -d "$d" "$mod" 2>/dev/null
         [ "$(isloaded "$mod")" = "1" ] && { LOGMSG "$mod loaded from $d"; return 0; }
     done
+    # Last resort: insmod the .ko directly (dependencies may be built-in).
+    ko=$(find /vendor/lib/modules /vendor_dlkm/lib/modules /lib/modules -name "$mod.ko" 2>/dev/null | head -1)
+    if [ -n "$ko" ]; then
+        insmod "$ko" 2>/dev/null
+        [ "$(isloaded "$mod")" = "1" ] && { LOGMSG "$mod insmod from $ko"; return 0; }
+    fi
     LOGMSG "$mod not available"
     return 1
 }
@@ -45,7 +56,7 @@ try_modprobe() {
 load_vendor_drivers() {
     for mod in \
         xiaomi_touch focaltech_touch focaltech_fts goodix_core goodix_fod \
-        qti_battery_charger_main pmic_glink_altmode pmic_glink \
+        qti_battery_charger_main qti_battery_charger pmic_glink_altmode pmic_glink \
         ucsi_glink dwc3-msm
     do
         try_modprobe "$mod"

@@ -47,6 +47,14 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/recovery/root/bbx_applets.lst:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/bbx_applets.lst \
     $(DEVICE_PATH)/recovery/root/system/etc/task_profiles.json:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/task_profiles.json
 
+# Touch controller firmware (Novatek NT36532, BOE + CSOT panels).
+# Installed to BOTH /vendor/firmware and /system/etc/firmware: the kernel
+# searches /etc/firmware, /vendor/firmware, ... in order, and /vendor is a
+# mount point (the real vendor partition shadows ramdisk files there).
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*,$(DEVICE_PATH)/recovery/root/vendor/firmware,$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware) \
+    $(call find-copy-subdir-files,*,$(DEVICE_PATH)/recovery/root/vendor/firmware,$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/firmware)
+
 # Clyra-Flip kernel configs — staged by CI workflow into the kernel source tree
 # (see .github/workflows/port.yml). Configs live in prebuilt/kernel-configs/.
 KERNEL_CONFIG_FILES := \
