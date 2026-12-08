@@ -211,17 +211,9 @@ endif
 AERA_THEME := portrait_hdpi
 AERA_FRAMERATE := 60
 AERA_UI_ADAPTIVE_RESOLUTION := true
-# UI orientation. The NT36532 panel is natively 1600x2560 portrait.
-# RUAN_LANDSCAPE=true forces the UI to landscape (rotated 90 degrees).
-# Only a portrait theme ships, so rotation turns the whole portrait layout -
-# it does not reflow it into a landscape design. Touch axes are swapped and
-# flipped to match the rotation (values proven in the Orangefox ruan tree).
-RUAN_LANDSCAPE ?= true
-ifeq ($(RUAN_LANDSCAPE),true)
-    TW_ROTATION := 90
-    RECOVERY_TOUCHSCREEN_SWAP_XY := true
-    RECOVERY_TOUCHSCREEN_FLIP_Y := true
-endif
+# Orientation is a runtime rotation in aeraui (Quick Settings): it swaps the
+# logical canvas dimensions, so no TW_ROTATION is set here. TW_ROTATION is a
+# legacy minui rotation and would transform the frame a second time.
 RECOVERY_SDCARD_ON_DATA := true
 TARGET_RECOVERY_QCOM_RTC_FIX := true
 AERA_EXCLUDE_DEFAULT_USB_INIT := true

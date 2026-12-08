@@ -7,15 +7,15 @@
 # screen settings
 AERA_MAINTAINER := AERA-Recovery Team
 AERA_UI_ADAPTIVE_RESOLUTION := true
-RUAN_LANDSCAPE ?= true
-ifeq ($(RUAN_LANDSCAPE),true)
-# Landscape (rotated) UI: height in 1080-wide theme units for a 2560x1600
-# framebuffer (1600 * 1080 / 2560).
-AERA_SCREEN_H := 675
-else
-# In 1080-wide theme units (matches the working noble6 AERA tree).
+# Canvas size in the stock theme's 1080-wide units; the UI scales both by 4/3.
+# 1485 x 2376 -> 1980 x 3168 UI, which matches the 1600x2560 panel aspect
+# exactly (1.6). If width and height do not keep the panel proportion the
+# picture is stretched. AERA_SCREEN_W is required for that: without it the
+# UI stays 1440 wide (phone canvas, stretched on this tablet).
+# Landscape is a runtime rotation that swaps the logical dimensions - the
+# same values describe the panel in both orientations.
+AERA_SCREEN_W := 1485
 AERA_SCREEN_H := 2376
-endif
 AERA_STATUS_H := 100
 AERA_HIDE_NOTCH := 0
 AERA_CLOCK_POS := 1

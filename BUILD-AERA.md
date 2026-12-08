@@ -80,10 +80,11 @@ git clone https://github.com/AERA-Recovery/android_vendor_recovery.git \
 # Clyra device tree (this repo)
 git clone <this-repo-url> device/xiaomi/ruan
 
-# Tablet UI canvas: the AERA UI is authored for a 1440x3168 phone canvas.
-# On the 1600x2560 panel that stretches horizontally. The patch widens the
-# design canvas to 1980 so the scale is uniform (16:10, matching the panel).
-(cd bootable/recovery && git am ../../device/xiaomi/ruan/patches/bootable/recovery/*.patch)
+# Optional: the AERA UI is authored for a 1440x3168 phone canvas. The tree
+# already sets AERA_SCREEN_W := 1485 / AERA_SCREEN_H := 2376 (1980x3168,
+# matching the 1600x2560 panel). This patch changes the compiled default
+# canvas as well; apply it only if the UI still renders narrow.
+# (cd bootable/recovery && git am ../../device/xiaomi/ruan/patches/bootable/recovery/*.patch)
 ```
 
 ### Kernel source selection

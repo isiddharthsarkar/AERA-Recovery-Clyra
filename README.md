@@ -191,15 +191,14 @@ port/port-aera.sh <donor.zip|donor.img|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v
 > the first boot. It is a bring-up path, not a substitute for an official
 > build.
 >
-> The AERA UI is compiled into the donor's `recovery` binary with a fixed
-> 1440-px phone canvas. A ported image therefore keeps the donor's UI
-> scaling and orientation; the 16:10 tablet canvas (1980 wide) and forced
-> landscape (`RUAN_LANDSCAPE=true`, `TW_ROTATION := 90`) require a source
-> build with
-> `patches/bootable/recovery/0001-aeraui-Use-a-16-10-canvas-for-ruan.patch`
-> applied (see `BUILD-AERA.md`). The runtime rotation toggle in Quick
-> Settings can also corrupt the display in ported builds (compiled UI
-> transform mismatch) - prefer the source-build rotation setting.
+> The AERA UI is compiled into the donor's `recovery` binary with its own
+> default canvas. A ported image therefore keeps the donor's UI geometry
+> (typically the 1440-px phone canvas, which looks stretched on this tablet).
+> The correct tablet settings for this panel are `AERA_SCREEN_W := 1485` and
+> `AERA_SCREEN_H := 2376` (a 1980x3168 canvas matching the 1600x2560 aspect),
+> which require a source build (see `BUILD-AERA.md`). Rotation is a runtime
+> toggle that swaps the canvas dimensions; it needs the proportional canvas
+> to render correctly.
 
 ## Tree Scripts & CI Validation
 
