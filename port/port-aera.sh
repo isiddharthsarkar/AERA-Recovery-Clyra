@@ -72,7 +72,7 @@ python3 "$ROOT/port/bootimg_v4.py" unpack "$RECOVERY_IMG" "$UNPACKED"
 # ------------------------------------------------------------------ new kernel
 # ALWAYS inject the kernel into the recovery image so it's self-contained.
 # The Clyra-Flip kernel zip or a raw Image file is required.
-KERNEL_LOCAL=$(download_if_url "$KERNEL_IN" "$WORK/kernel-download")
+KERNEL_LOCAL=$(download_if_url "$2" "$WORK/kernel-download")
 if [ "$(head -c2 "$KERNEL_LOCAL")" = "PK" ]; then
     mkdir -p "$WORK/kernel"
     unzip -o -q "$KERNEL_LOCAL" -d "$WORK/kernel"
@@ -83,7 +83,7 @@ else
     # Raw kernel Image passed directly
     KIMG="$KERNEL_LOCAL"
 fi
-[ -n "$KIMG" ] || { log "kernel Image not found in $KERNEL_IN"; exit 1; }
+[ -n "$KIMG" ] || { log "kernel Image not found in $2"; exit 1; }
 log "kernel Image: $KIMG"
 cp -f "$KIMG" "$UNPACKED/kernel"
 
