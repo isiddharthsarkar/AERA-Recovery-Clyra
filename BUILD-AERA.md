@@ -100,7 +100,7 @@ For `noble6`/`toffee` the following companion repos are also synced via
 ```bash
 # Copy the local manifest before syncing
 mkdir -p .repo/local_manifests
-cp device/xiaomi/clyra/.repo/local_manifests/noble6-ruan.xml .repo/local_manifests/
+cp .repo/local_manifests/noble6-ruan.xml .repo/local_manifests/
 repo sync -c -j$(nproc) --force-sync --no-clone-bundle --optimized-fetch --prune
 
 # Select the kernel source
@@ -109,9 +109,9 @@ export KERNEL_SOURCE=noble6   # or toffee, or clyra (default)
 
 ### Clyra-Flip kernel configs
 
-Kernel config files live in `device/xiaomi/clyra/prebuilt/kernel-configs/` and
+Kernel config files live in `prebuilt/kernel-configs/` at the repository root and
 are staged into the kernel source tree during CI. The kernel Image is downloaded
-from Clyra-Flip releases and placed at `device/xiaomi/clyra/prebuilt/kernel`.
+from Clyra-Flip releases and placed at `prebuilt/kernel` (not stored in git).
 
 
 

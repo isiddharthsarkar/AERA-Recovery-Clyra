@@ -80,11 +80,11 @@ TARGET_KERNEL_CONFIG := \
 # into the kernel source tree during the build by the GitHub Actions workflow.
 # The kernel Image (prebuilt/kernel) is downloaded from Clyra-Flip releases
 # and is not stored in git.
-TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
+TARGET_PREBUILT_KERNEL := prebuilt/kernel
 endif
 
 # Kernel config files for Clyra-Flip are staged in prebuilt/kernel-configs/
-KERNEL_CONFIG_FILES := $(wildcard $(DEVICE_PATH)/prebuilt/kernel-configs/*.config)
+KERNEL_CONFIG_FILES := $(wildcard prebuilt/kernel-configs/*.config)
 
 BOARD_KERNEL_PAGESIZE := 4096
 TARGET_KERNEL_ARCH := arm64
@@ -225,7 +225,7 @@ TARGET_SCREEN_DENSITY := 280
 # Multi-Device assert targets (OrangeFox-inspired device-support idea:
 # single recovery image serves both ruan & dizi; unified-script.sh picks
 # the active personality at runtime, set-device lets the user override)
-TARGET_OTA_ASSERT_DEVICE := ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,garnet,clyra
+TARGET_OTA_ASSERT_DEVICE := ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in,clyra
 
 # Vendor modules loaded into the recovery ramdisk
 AERA_LOAD_VENDOR_MODULES := "rproc_qcom_common.ko qcom_q6v5.ko qcom_q6v5_pas.ko qcom_esoc.ko qcom_sysmon.ko qcom_smd.ko qcom_glink_smem.ko qcom_glink.ko pdr_interface.ko qmi_helpers.ko audio_pkt_dlkm.ko audio_prm_dlkm.ko wsa883x_dlkm.ko xiaomi_touch.ko goodix_core.ko focaltech_fts.ko cnss2.ko msm_kgsl.ko"

@@ -12,12 +12,9 @@
 setprop module.ignore_loads 1
 
 # Clyra Recovery init
-import /init.recovery.clyra-flip.rc
-
 on init
     write /sys/class/backlight/panel0-backlight/brightness 200
     setprop sys.usb.configfs 1
-    start boot-hal-1-2
 
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}

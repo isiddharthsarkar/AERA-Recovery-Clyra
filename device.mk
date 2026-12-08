@@ -44,14 +44,14 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/recovery/root/system/etc/twrp.flags:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/twrp.flags
 
 # Clyra-Flip kernel configs — staged by CI workflow into the kernel source tree
-# (see .github/workflows/build.yml). Configs live in prebuilt/kernel-configs/.
+# (see .github/workflows/port.yml). Configs live in prebuilt/kernel-configs/.
 KERNEL_CONFIG_FILES := \
-    $(DEVICE_PATH)/prebuilt/kernel-configs/parrot_GKI.config \
-    $(DEVICE_PATH)/prebuilt/kernel-configs/ruan_GKI.config \
-    $(DEVICE_PATH)/prebuilt/kernel-configs/ruan_android17.config \
-    $(DEVICE_PATH)/prebuilt/kernel-configs/dizi_GKI.config \
-    $(DEVICE_PATH)/prebuilt/kernel-configs/dizi_android17.config \
-    $(DEVICE_PATH)/prebuilt/kernel-configs/debugfs.config
+    prebuilt/kernel-configs/parrot_GKI.config \
+    prebuilt/kernel-configs/ruan_GKI.config \
+    prebuilt/kernel-configs/ruan_android17.config \
+    prebuilt/kernel-configs/dizi_GKI.config \
+    prebuilt/kernel-configs/dizi_android17.config \
+    prebuilt/kernel-configs/debugfs.config
 
 # Noble6 ruan sources (https://github.com/noble6/)
 # Device tree: device/xiaomi/ruan-6.6 (axion branch)

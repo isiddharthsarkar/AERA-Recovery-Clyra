@@ -16,9 +16,9 @@ substring() {
 }
 
 isloaded() {
-    local f=$(lsmod | grep ^"$1")
-    local c=$(substring "$f" 3)
-    local c2=$(substring "$f" 4)
+    f=$(lsmod | grep ^"$1")
+    c=$(substring "$f" 3)
+    c2=$(substring "$f" 4)
     if [ -n "$c2" ] || [ -n "$c" -a "$c" != "0" ]; then
         echo "1"
     else
@@ -28,10 +28,10 @@ isloaded() {
 
 # Load touch drivers
 load_touch_drivers() {
-    local path1=/vendor/lib/modules/1.1
-    local path2=/tmp/vendor/lib/modules
-    local path3=/lib/modules
-    local modules="xiaomi_touch focaltech_touch focaltech_fts goodix_core goodix_fod"
+    path1=/vendor/lib/modules/1.1
+    path2=/tmp/vendor/lib/modules
+    path3=/lib/modules
+    modules="xiaomi_touch focaltech_touch focaltech_fts goodix_core goodix_fod"
 
     for mod in $modules; do
         if [ "$(isloaded $mod)" = "1" ]; then
@@ -48,8 +48,8 @@ load_touch_drivers() {
 
 # Create symlinks for busybox applets from predefined list
 selected_busybox_applets() {
-    local bb=/sbin/busybox
-    local list=/bbx_applets.lst
+    bb=/sbin/busybox
+    list=/bbx_applets.lst
     [ ! -f "$bb" ] && bb=/system/bin/busybox
     [ ! -f "$bb" ] && return
     [ ! -f "$list" ] && list=/system/etc/bbx_applets.lst
