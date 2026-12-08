@@ -35,4 +35,5 @@ mi_ext                  /mi_ext         ext4    ro,barrier=1,discard    wait,slo
 /dev/block/bootdevice/by-name/dtbo      /dtbo           emmc    defaults    slotselect
 
 # External Storage
-/dev/block/by-name/usb_otg                    /external_sd    auto    defaults    wait,removable,voldmanaged=sdcard1:auto
+# MicroSD: the card slot is SDC2 (8804000.sdhci) and enumerates as mmcblk1.
+/dev/block/mmcblk1p1                    /external_sd    auto    defaults    wait,removable,voldmanaged=sdcard1:auto

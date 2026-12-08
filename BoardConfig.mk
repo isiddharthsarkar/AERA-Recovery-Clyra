@@ -186,13 +186,13 @@ AERA_INCLUDE_LOGCAT := true
 # Debug
 TARGET_USES_LOGD := true
 
-# Haptics — aidl
-FIXED_HAPTICS := true
-ifeq ($(FIXED_HAPTICS),true)
+# Haptics — the tablet has no vibration motor
+FIXED_HAPTICS := false
+ifneq ($(FIXED_HAPTICS),true)
+   AERA_NO_HAPTICS := true
+else
    AERA_SUPPORT_INPUT_AIDL_HAPTICS := true
    AERA_SUPPORT_INPUT_AIDL_HAPTICS_FQNAME := "IVibrator/vibratorfeature"
-else
-   AERA_NO_HAPTICS := true
 endif
 
 # === AERA Recovery UI / Display / Device config (Clyra) ===
@@ -206,9 +206,9 @@ AERA_NO_EXFAT_FUSE := false
 AERA_USE_TOOLBOX := true
 TARGET_USES_MKE2FS := true
 AERA_INPUT_BLACKLIST := "hbtp_vm"
-AERA_BRIGHTNESS_PATH := "/sys/class/backlight/panel0-backlight/brightness"
-AERA_MAX_BRIGHTNESS := 4095
-AERA_DEFAULT_BRIGHTNESS := 1500
+AERA_BRIGHTNESS_PATH := "/sys/devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel0-backlight/brightness"
+AERA_MAX_BRIGHTNESS := 2047
+AERA_DEFAULT_BRIGHTNESS := 1023
 AERA_EXTRA_LANGUAGES := true
 AERA_DEFAULT_LANGUAGE := en
 AERA_NO_SCREEN_BLANK := true
@@ -217,10 +217,11 @@ AERA_HAS_EDL_MODE := true
 AERA_CUSTOM_CPU_TEMP_PATH := "/sys/class/thermal/thermal_zone45/temp"
 AERA_BATTERY_SYSFS_WAIT_SECONDS := 6
 
-# Screen
-TARGET_SCREEN_WIDTH := 2560
-TARGET_SCREEN_HEIGHT := 1600
-TARGET_SCREEN_DENSITY := 280
+# Screen — NT36532 panel is natively 1600×2560 portrait;
+# Android rotates to 2560×1600 for the tablet UI.
+TARGET_SCREEN_WIDTH := 1600
+TARGET_SCREEN_HEIGHT := 2560
+TARGET_SCREEN_DENSITY := 320
 
 # Multi-Device assert targets (OrangeFox-inspired device-support idea:
 # single recovery image serves both ruan & dizi; unified-script.sh picks
@@ -230,6 +231,10 @@ TARGET_OTA_ASSERT_DEVICE := ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ru
 # Vendor modules loaded into the recovery ramdisk
 AERA_LOAD_VENDOR_MODULES := "rproc_qcom_common.ko qcom_q6v5.ko qcom_q6v5_pas.ko qcom_esoc.ko qcom_sysmon.ko qcom_smd.ko qcom_glink_smem.ko qcom_glink.ko pdr_interface.ko qmi_helpers.ko audio_pkt_dlkm.ko audio_prm_dlkm.ko wsa883x_dlkm.ko xiaomi_touch.ko goodix_core.ko focaltech_fts.ko cnss2.ko msm_kgsl.ko"
 AERA_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
+
+# libexpat is needed by the recovery's key handling on this platform.
+TARGET_RECOVERY_DEVICE_MODULES += libexpat
+RECOVERY_LIBRARY_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libexpat.so
 
 # System & Vendor properties
 TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop

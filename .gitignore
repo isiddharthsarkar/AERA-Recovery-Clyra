@@ -4,3 +4,15 @@
 .DS_Store
 __pycache__/
 *.pyc
+
+# Prebuilt binaries staged by scripts/fetch-prebuilts.sh (not committed)
+/prebuilt/kernel
+/prebuilt/dtb/
+/prebuilt/vendor/
+/prebuilt-src/
+
+# CI output
+/out/
+/artifacts/
+/fox/
+/fox_*

@@ -111,9 +111,11 @@ system/bin/set-device
 system/bin/aera-audio-bootstrap
 system/bin/runatboot.sh
 system/bin/pre_rom_flash.sh
+system/bin/otg-watch.sh
 system/etc/recovery.fstab
 system/etc/twrp.flags
 system/etc/bbx_applets.lst
+system/etc/task_profiles.json
 "
 for f in $OVERLAY_FILES; do
     src="$ROOT/recovery/root/$f"

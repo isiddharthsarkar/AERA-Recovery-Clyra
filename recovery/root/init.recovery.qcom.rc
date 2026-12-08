@@ -12,6 +12,8 @@
 setprop module.ignore_loads 1
 
 # Clyra Recovery init
+import /init.recovery.qcom_decrypt.rc
+
 on init
     write /sys/class/backlight/panel0-backlight/brightness 200
     setprop sys.usb.configfs 1
@@ -84,6 +86,15 @@ on boot
     chmod 0755 /system/bin/unified-script.sh
     chmod 0755 /system/bin/set-device
     chmod 0755 /system/bin/runatboot.sh
+    chmod 0755 /system/bin/otg-watch.sh
     start unified-script
     start runatboot
+    start otg_watch
     setprop sys.usb.config adb,mtp
+
+# Maintains a stable /dev/block/usb_otg symlink for USB-OTG storage.
+service otg_watch /system/bin/otg-watch.sh
+    class late_start
+    user root
+    group root
+    seclabel u:r:recovery:s0

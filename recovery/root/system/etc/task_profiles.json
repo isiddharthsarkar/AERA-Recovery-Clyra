@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "name": "Wipe Data",
+      "entries": [
+        { "name": "Format Data", "action": "wipe_data", "confirm": true },
+        { "name": "Factory Reset", "action": "factory_reset", "confirm": true }
+      ]
+    },
+    {
+      "name": "Install",
+      "entries": [
+        { "name": "Install ZIP", "action": "install_zip", "confirm": false },
+        { "name": "Install Recovery", "action": "install_recovery", "confirm": false }
+      ]
+    },
+    {
+      "name": "Advanced",
+      "entries": [
+        { "name": "Terminal", "action": "terminal", "confirm": false },
+        { "name": "File Manager", "action": "file_manager", "confirm": false },
+        { "name": "USB-OTG", "action": "usb_otg", "confirm": false }
+      ]
+    }
+  ]
+}

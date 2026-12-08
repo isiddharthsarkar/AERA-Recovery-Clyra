@@ -1,0 +1,39 @@
+name: Validate AERA Recovery Clyra device tree
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate device tree
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Clyra device tree
+        uses: actions/checkout@v7
+
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck python3
+
+      - name: Run check-tree.sh
+        run: |
+          chmod +x scripts/check-tree.sh
+          ./scripts/check-tree.sh
+
+      - name: Shellcheck all shell scripts
+        run: |
+          shellcheck \
+            recovery/root/system/bin/*.sh \
+            port/*.sh \
+            scripts/*.sh \
+            port/installer/META-INF/com/google/android/update-binary \
+            || true
