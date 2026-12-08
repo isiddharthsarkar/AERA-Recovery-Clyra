@@ -118,8 +118,8 @@ Files:
 
 The port:
 1. takes `recovery.img` from an AERA release ZIP of a donor device,
-2. **injects the Clyra-Flip kernel** into the recovery image so it's
-   self-contained (no separate kernel flash needed),
+2. keeps the recovery **ramdisk-only** (no embedded kernel — the Clyra-Flip
+   kernel lives in the boot partition and is flashed separately),
 3. overlays the Clyra device fixes into the ramdisk
    (`init.recovery.qcom.rc`, `unified-script.sh`, `set-device`,
    `aera-audio-bootstrap`, `runatboot.sh`, `pre_rom_flash.sh`,
@@ -134,10 +134,10 @@ Install the result in two steps:
    ```bash
    fastboot flash recovery AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.img
    ```
-2. Reboot to recovery.
-
-No separate kernel flash is needed — the Clyra-Flip kernel is embedded
-in the recovery image.
+2. Flash the **Clyra-Flip kernel** to the boot partition separately
+   (e.g. the Clyra-Flip AnyKernel zip) — the recovery image is ramdisk-only
+   and contains no kernel of its own.
+3. Reboot to recovery.
 
 ### Recommended donor
 
@@ -157,7 +157,7 @@ donor; `dada` (Xiaomi 15) is the fallback if peridot's build disappears.
 Run locally with:
 
 ```bash
-port/port-aera.sh <donor.zip|donor.img|url> <clyra-flip-kernel.zip|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-20261207-recovery.img
+port/port-aera.sh <donor.zip|donor.img|url> out/AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-20261207-recovery.img
 ```
 
 > Porting reuses the donor's recovery binaries and vendor HALs, so some

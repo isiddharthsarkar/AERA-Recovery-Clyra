@@ -7,13 +7,13 @@
 # (ruan / dizi) instead of building the whole AOSP tree:
 #
 #   1. take the donor recovery.img from an AERA release ZIP
-#   2. swap its kernel for the Clyra-Flip ruan kernel Image
-#   3. overlay the Clyra device fixes (fstab, flags, init rc, scripts,
-#      touch firmware) into the ramdisk
-#   4. repack the boot image (header v4, same geometry as the donor)
+#   2. Keep ramdisk-only recovery (kernel is NOT embedded - it's flashed
+#      separately to the boot partition via Clyra-Flip AnyKernel zip)
+#   3. overlay the Clyra device fixes into the ramdisk
+#   4. repack the boot image (header v4, same geometry as donor)
 #
 # Usage:
-#   port/port-aera.sh <donor.zip|donor.img|url> <clyra-flip-kernel.zip|url> <output.img>
+#   port/port-aera.sh <donor.zip|donor.img|url> <output.img>
 #
 # Environment:
 #   WORK_DIR   working directory (default: a fresh mktemp -d)
@@ -22,8 +22,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DONOR_IN="${1:?donor zip/img/url required}"
-KERNEL_IN="${2:?Clyra-Flip kernel zip/url required}"
-OUT_IMG="${3:?output image required}"
+OUT_IMG="${2:?output image required}"
 WORK="${WORK_DIR:-$(mktemp -d)}"
 
 log() { echo "[port] $*" >&2; }
@@ -48,46 +47,23 @@ download_if_url() {
 DONOR_LOCAL=$(download_if_url "$DONOR_IN" "$WORK/donor-download")
 DONOR_DIR="$WORK/donor"
 mkdir -p "$DONOR_DIR"
-MAGIC2=$(head -c2 "$DONOR_LOCAL")
-if [ "$MAGIC2" = "PK" ]; then
-    unzip -o -q "$DONOR_LOCAL" -d "$DONOR_DIR"
-    RECOVERY_IMG=$(find "$DONOR_DIR" -name 'recovery.img' | head -1)
-    if [ -z "$RECOVERY_IMG" ]; then
-        log "recovery.img not found in donor package. Contents:"
-        find "$DONOR_DIR" -maxdepth 3 -type f | head -30 >&2
-        exit 1
-    fi
-elif [ "$(head -c8 "$DONOR_LOCAL")" = "ANDROID!" ]; then
-    RECOVERY_IMG="$DONOR_LOCAL"
-else
-    log "donor is neither a ZIP nor an Android boot image: $DONOR_LOCAL"
-    exit 1
-fi
+case "$DONOR_LOCAL" in
+    *.zip)
+        unzip -o -q "$DONOR_LOCAL" -d "$DONOR_DIR"
+        RECOVERY_IMG=$(find "$DONOR_DIR" -name 'recovery.img' | head -1)
+        ;;
+    *)
+        RECOVERY_IMG="$DONOR_LOCAL"
+        ;;
+esac
+[ -n "${RECOVERY_IMG:-}" ] || { log "recovery.img not found in donor package"; exit 1; }
 log "donor recovery image: $RECOVERY_IMG"
 
-# ------------------------------------------------------------- unpack boot v4
+# ------------------------------------------------------------------ unpack boot v4
 UNPACKED="$WORK/unpacked"
 python3 "$ROOT/port/bootimg_v4.py" unpack "$RECOVERY_IMG" "$UNPACKED"
 
-# ------------------------------------------------------------------ new kernel
-# ALWAYS inject the kernel into the recovery image so it's self-contained.
-# The Clyra-Flip kernel zip or a raw Image file is required.
-KERNEL_LOCAL=$(download_if_url "$2" "$WORK/kernel-download")
-if [ "$(head -c2 "$KERNEL_LOCAL")" = "PK" ]; then
-    mkdir -p "$WORK/kernel"
-    unzip -o -q "$KERNEL_LOCAL" -d "$WORK/kernel"
-    KIMG=$(find "$WORK/kernel" -type f -name Image | head -1)
-    [ -n "$KIMG" ] || KIMG=$(find "$WORK/kernel" -type f -iname 'Image*ruan*' | head -1)
-    [ -n "$KIMG" ] || KIMG=$(find "$WORK/kernel" -type f -iname 'Image*' | head -1)
-else
-    # Raw kernel Image passed directly
-    KIMG="$KERNEL_LOCAL"
-fi
-[ -n "$KIMG" ] || { log "kernel Image not found in $2"; exit 1; }
-log "kernel Image: $KIMG"
-cp -f "$KIMG" "$UNPACKED/kernel"
-
-# ------------------------------------------------------------ ramdisk unpack
+# ------------------------------------------------------------------ ramdisk unpack
 RAMDISK="$UNPACKED/ramdisk"
 MAGIC=$(od -An -tx1 -N4 "$RAMDISK" | tr -d ' \n')
 case "$MAGIC" in
@@ -112,7 +88,7 @@ decompress() {
 compress() {
     case "$FMT" in
         gzip)     gzip -9 -c ;;
-        lz4-legacy) lz4 -l -9 -c ;;
+        lz4-legacy|lz4) lz4 -l -9 -c ;;
         lz4)      lz4 -9 -c ;;
         zstd)     zstd -19 -c ;;
         xz)       xz -9 -c ;;
@@ -124,7 +100,7 @@ decompress > "$WORK/ramdisk.cpio"
 mkdir -p "$WORK/root"
 (cd "$WORK/root" && cpio -idm --quiet < "$WORK/ramdisk.cpio")
 
-# ------------------------------------------------------------- Clyra overlay
+# ------------------------------------------------------------ Clyra overlay
 # Only the device fixes are overlaid. init.recovery.usb.rc is intentionally
 # not overlaid (the donor's USB handling must stay), and no prop.default is
 # shipped (the personality engine sets identity at runtime).
@@ -159,16 +135,13 @@ fi
 # ------------------------------------------------------------ ramdisk repack
 (
     cd "$WORK/root"
-    # GNU cpio first (CI); fall back to plain/toyshell cpio variants.
-    if ! find . -print0 | cpio --null --owner 0:0 -o -H newc --quiet > "$WORK/ramdisk-new.cpio" 2>/dev/null; then
-        if ! find . -print0 | cpio --null -o -H newc --quiet > "$WORK/ramdisk-new.cpio" 2>/dev/null; then
-            find . | cpio -o -H newc --quiet > "$WORK/ramdisk-new.cpio"
-        fi
+    if ! find . -print0 | cpio --null --owner 0:0 -o -H newc --quiet > "$WORK/ramdisk.cpio" 2>/dev/null; then
+        find . -print0 | cpio --null -o -H newc --quiet > "$WORK/ramdisk.cpio"
     fi
 )
-compress < "$WORK/ramdisk-new.cpio" > "$UNPACKED/ramdisk"
+compress < "$WORK/ramdisk.cpio" > "$UNPACKED/ramdisk"
 
-# --------------------------------------------------------------- pack image
+# ------------------------------------------------------------------- pack image
 mkdir -p "$(dirname "$OUT_IMG")"
 python3 "$ROOT/port/bootimg_v4.py" pack "$UNPACKED" "$OUT_IMG"
 
@@ -178,7 +151,7 @@ SIZE=$(stat -c%s "$OUT_IMG")
 HDR=$(od -An -tu4 -j40 -N4 "$OUT_IMG" | tr -d ' ')
 [ "$HDR" = "4" ] || { log "verify failed: header v$HDR"; exit 1; }
 if [ "$SIZE" -gt 104857600 ]; then
-    log "WARNING: $SIZE bytes exceeds 100 MiB recovery partition - may not fit on all devices"
+    log "WARNING: $SIZE bytes exceeds the 100 MiB recovery partition - may not fit on all devices"
 fi
 sha256sum "$OUT_IMG"
-log "done: $OUT_IMG ($((SIZE/1048576)) MiB, boot header v4)"
+log "done: $OUT_IMG ($((SIZE/1024/1024)) MiB, boot header v4)"

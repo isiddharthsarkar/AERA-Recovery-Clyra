@@ -13,18 +13,6 @@ on:
         description: 'AERA recovery ZIP URL for a donor device'
         required: true
         default: 'https://aera-recovery.com/downloads/042762c9-5e8f-4ee8-bde0-99b836e94155'
-      kernel_zip_url:
-        description: 'Kernel zip/Image URL (empty = latest Clyra-Flip release)'
-        required: false
-        default: ''
-      with_kernel:
-        description: 'Inject the kernel into the recovery image (default: true)'
-        required: true
-        default: 'true'
-        type: choice
-        options:
-          - 'false'
-          - 'true'
       release_version:
         description: 'Release version name/number used in the image name'
         required: false
@@ -60,32 +48,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y unzip zip curl file lz4 zstd xz-utils cpio python3
 
-      - name: Resolve Clyra-Flip kernel
-        id: kernel
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir -p work
-          URL="${{ inputs.kernel_zip_url }}"
-          if [ -z "$URL" ]; then
-            URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/isiddharthsarkar/Clyra-Flip/releases/latest" | python3 -c '
-          import json, sys
-          d = json.load(sys.stdin)
-          print("Latest Clyra-Flip release:", d.get("tag_name"), file=sys.stderr)
-          for a in d.get("assets", []):
-              if "ruan" in a["name"] and a["name"].endswith(".zip"):
-                  print(a["browser_download_url"])
-                  break
-          ')
-          fi
-          [ -n "$URL" ] || { echo "No Clyra-Flip ruan asset found"; exit 1; }
-          echo "Kernel URL: $URL"
-          curl -fL --retry 3 -o work/kernel.zip "$URL"
-          ls -lh work/kernel.zip
-
       - name: Port AERA recovery to Clyra
         id: port
         run: |
@@ -96,10 +58,8 @@ jobs:
           echo "Output image: $IMG"
           echo "IMG=$IMG" >> "$GITHUB_OUTPUT"
           WORK_DIR="$PWD/work/stage" \
-            PORT_WITH_KERNEL="${{ inputs.with_kernel }}" \
             ./port/port-aera.sh \
               "${{ inputs.donor_zip_url }}" \
-              work/kernel.zip \
               "artifacts/$IMG" \
             2>&1 | tee port.log
 

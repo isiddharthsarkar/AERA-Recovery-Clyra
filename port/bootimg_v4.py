@@ -66,10 +66,15 @@ def unpack(path, outdir):
 
 
 def pack(indir, out):
-    with open(os.path.join(indir, 'kernel'), 'rb') as f:
-        kernel = f.read()
-    with open(os.path.join(indir, 'ramdisk'), 'rb') as f:
+    kernel_path = os.path.join(indir, 'kernel')
+    ramdisk_path = os.path.join(indir, 'ramdisk')
+    with open(ramdisk_path, 'rb') as f:
         ramdisk = f.read()
+    if os.path.exists(kernel_path):
+        with open(kernel_path, 'rb') as f:
+            kernel = f.read()
+    else:
+        kernel = b''
 
     meta = {}
     meta_path = os.path.join(indir, 'meta.txt')
