@@ -118,6 +118,7 @@ system/bin/setup-blockdev.sh
 system/etc/recovery.fstab
 system/etc/twrp.flags
 system/etc/task_profiles.json
+system/etc/vintf/manifest.xml
 "
 for f in $OVERLAY_FILES; do
     src="$ROOT/recovery/root/$f"
@@ -139,16 +140,22 @@ if [ -f "$ROOT/recovery/root/bbx_applets.lst" ]; then
     log "overlaid bbx_applets.lst -> system/etc/"
 fi
 
-# Touch controller firmware (Novatek, BOE + CSOT panels)
-# Installed to /vendor/firmware AND /system/etc/firmware: the kernel searches
-# /etc/firmware first, and /vendor is a mount point on the device (the real
-# vendor partition shadows ramdisk files there - the v1.0.3 log showed
-# "Direct firmware load for novatek_ts_fw_boe.bin failed with error -2").
-if [ -d "$ROOT/recovery/root/vendor/firmware" ]; then
-    mkdir -p "$WORK/root/vendor/firmware" "$WORK/root/system/etc/firmware"
-    cp -f "$ROOT"/recovery/root/vendor/firmware/* "$WORK/root/vendor/firmware/"
-    cp -f "$ROOT"/recovery/root/vendor/firmware/* "$WORK/root/system/etc/firmware/"
-    log "overlaid vendor/firmware + system/etc/firmware ($(ls "$WORK/root/vendor/firmware" | wc -l) files)"
+# Vendor ramdisk files: KeyMint/qseecom stack (binaries, libs, init rc, vintf
+# manifests, ueventd rules) and Novatek touch firmware. Without the KeyMint
+# stack keystore2 aborts and the AERA UI never leaves its logo.
+# Also mirrored to /system/etc/firmware: the kernel searches /etc/firmware
+# first, and /vendor is a mount point on the device (the real vendor
+# partition shadows ramdisk files there).
+if [ -d "$ROOT/recovery/root/vendor" ]; then
+    mkdir -p "$WORK/root/vendor"
+    cp -rf "$ROOT"/recovery/root/vendor/. "$WORK/root/vendor/"
+    log "overlaid vendor/ tree ($(find "$ROOT/recovery/root/vendor" -type f | wc -l) files)"
+
+    if [ -d "$ROOT/recovery/root/vendor/firmware" ]; then
+        mkdir -p "$WORK/root/system/etc/firmware"
+        cp -f "$ROOT"/recovery/root/vendor/firmware/* "$WORK/root/system/etc/firmware/"
+        log "overlaid system/etc/firmware ($(ls "$WORK/root/system/etc/firmware" | wc -l) files)"
+    fi
 fi
 
 # ------------------------------------------------------------ release stamp

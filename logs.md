@@ -7,6 +7,25 @@ Newest entries first. Per-run details also live in
 
 ---
 
+## Stuck on AERA logo (Android 16 tester, v1.0.1-v1.0.3)
+
+**Root cause (confirmed against the working noble6
+[device_xiaomi_ruan-AERA](https://github.com/noble6/device_xiaomi_ruan-AERA)
+tree):** keystore2 starts before KeyMint exists and aborts in a loop
+(`keystore2: panicked ... connect_keymint`), and AERA's UI waits for
+keystore2 - so the UI never leaves the logo. The KeyMint stack
+(`qseecomd`, `android.hardware.security.keymint-service-qti`, keymaster
+libs, `ruan-crypto.rc`) was not shipped in the ramdisk.
+
+**Fix:** ship the vendor KeyMint/qseecom stack from the noble6 tree
+(`recovery/root/vendor/`), import `ruan-crypto.rc` from
+`init.recovery.qcom.rc`, start qseecomd after `/firmware` mounts, start
+KeyMint after `vendor.sys.listeners.registered`, and restart keystore2
+once KeyMint runs. Also adopted the reference tree's fstab, twrp.flags,
+init and board settings.
+
+---
+
 ## v1.0.3 logs on hardware (logcat + dmesg from ruan, stock 5.10 kernel)
 
 **Symptoms:** touch dead, battery `--%`, boot ~10 s slower than needed,

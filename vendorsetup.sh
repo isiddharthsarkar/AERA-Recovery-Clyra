@@ -1,74 +1,40 @@
+#!/usr/bin/env bash
 #
 # Copyright (C) 2024-2026 The AERA Recovery Project
-# Ruan/Dizi Vendorsetup Script — real AERA Recovery
-# Target: Xiaomi Redmi Pad Pro 5G & Redmi Pad Pro Wi-Fi
+# Ruan/Dizi vendorsetup script
+# Based on the working noble6 device_xiaomi_ruan-AERA tree.
 #
 
 FDEVICES="ruan dizi"
 
 aera_get_target_device() {
-	local script_path
-	script_path="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-	for d in $FDEVICES; do
-		if echo "$script_path" | grep -q "$d"; then
-			AERA_BUILD_DEVICE="$d"
-			break
-		fi
-	done
+    local haystack="$* ${BASH_ARGV[*]:-} $BASH_SOURCE"
+    # lunch twrp_dizi-eng wins even inside device/xiaomi/ruan
+    case "$haystack" in
+        *dizi*) AERA_BUILD_DEVICE="dizi" ;;
+        *ruan*) AERA_BUILD_DEVICE="ruan" ;;
+    esac
 }
 
 if [ -z "$AERA_BUILD_DEVICE" ]; then
-	aera_get_target_device
+    aera_get_target_device
 fi
 
-FOUND=0
-for d in $FDEVICES; do
-	if [ "$AERA_BUILD_DEVICE" = "$d" ]; then
-		FOUND=1
-		break
-	fi
-done
+if [ -n "$AERA_BUILD_DEVICE" ]; then
+    echo "Detected build device: $AERA_BUILD_DEVICE"
+    export LC_ALL="C"
+    export ALLOW_MISSING_DEPENDENCIES=true
+    export AERA_BUILD_STATUS=Unofficial
+    # Stable builds turn on advanced security, which stops adbd during startup.
+    export AERA_BUILD_TYPE=Beta
+    export AERA_SETTINGS_ROOT_DIRECTORY=/data/recovery
+    export AERA_MISCELLANEOUS_ROOT_DIRECTORY=/sdcard
 
-if [ "$FOUND" = "1" ]; then
-	echo "Detected build device: $AERA_BUILD_DEVICE"
+    # Multi-device assert target registration (ruan & dizi)
+    export TARGET_DEVICE_ALT="ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in"
+    export AERA_TARGET_DEVICES="$TARGET_DEVICE_ALT"
 
-	# AERA device build settings
-	export AERA_BUILD_STATUS=Unofficial
-	export AERA_BUILD_TYPE=Release
-
-	# A/B Partition
-	export AERA_VIRTUAL_AB_DEVICE=1
-	export AERA_RECOVERY_SYSTEM_PARTITION="/dev/block/mapper/system"
-	export AERA_RECOVERY_VENDOR_PARTITION="/dev/block/mapper/vendor"
-
-	# Compression Binaries & Tools
-	export AERA_USE_BASH_SHELL=1
-	export AERA_USE_NANO_EDITOR=1
-	export AERA_USE_TAR_BINARY=1
-	export AERA_USE_LZ4_BINARY=1
-	export AERA_USE_SED_BINARY=1
-	export AERA_USE_XZ_UTILS=1
-	export AERA_USE_BUSYBOX_BINARY=1
-	export AERA_USE_GREP_BINARY=1
-
-	# KernelSU / Magisk Support
-	export AERA_DELETE_MAGISK_ADDON=1
-	export AERA_ENABLE_ROOT_MANAGER=1
-
-	# AERA settings
-	export AERA_ENABLE_MOBILE_DATA=1
-	export AERA_SETTINGS_ROOT_DIRECTORY="/persist"
-	unset AERA_VARIANT
-	unset AERA_MAINTAINER_PATCH_VERSION
-	export AERA_ALLOW_EARLY_SETTINGS_LOAD=1
-	export AERA_RESET_SETTINGS="disabled"
-
-	# Multi-Device Assert Target Registration (ruan & dizi)
-	export TARGET_DEVICE_ALT="ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in"
-	export AERA_TARGET_DEVICES="$TARGET_DEVICE_ALT"
-
-	# Versioning — AERA begins at R1.0; no legacy variant or patch suffixes
-	export AERA_VERSION="1.0.1-Ruan-Dizi-Unified"
+    export AERA_VERSION="1.0.1-Ruan-Dizi-Unified"
 else
-	echo "I: vendorsetup.sh skipped; device mismatch or environment issue."
+    echo "I: vendorsetup.sh skipped; device mismatch or environment issue."
 fi

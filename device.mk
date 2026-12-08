@@ -4,7 +4,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 #
-# Clyra (ruan / dizi) device makefile — real AERA Recovery device tree
+# Ruan/Dizi device makefile — real AERA Recovery device tree
+# Based on the working noble6 device_xiaomi_ruan-AERA tree.
 #
 
 DEVICE_PATH := device/xiaomi/ruan
@@ -14,14 +15,16 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 
 # Virtual A/B OTA configuration
-$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
-$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression_with_xor.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression.mk)
 
 # Emulated storage support
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 
 # Configure TWRP common.mk (AERA builds on TWRP/OrangeFox inherited recovery code)
 $(call inherit-product, vendor/twrp/config/common.mk)
+
+# Telephony (ruan is a 5G tablet)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
 # Device-specific AERA configuration
 $(call inherit-product, $(DEVICE_PATH)/aera_ruan.mk)
@@ -35,6 +38,7 @@ $(call inherit-product, $(DEVICE_PATH)/aera_ruan.mk)
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/board-info.txt:$(TARGET_COPY_OUT_RECOVERY)/root/board-info.txt \
     $(DEVICE_PATH)/recovery/root/init.recovery.qcom.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.qcom.rc \
+    $(DEVICE_PATH)/recovery/root/init.recovery.usb.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.usb.rc \
     $(DEVICE_PATH)/recovery/root/system/bin/unified-script.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/unified-script.sh \
     $(DEVICE_PATH)/recovery/root/system/bin/set-device:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/set-device \
     $(DEVICE_PATH)/recovery/root/system/bin/aera-audio-bootstrap:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/aera-audio-bootstrap \
@@ -45,15 +49,20 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/recovery/root/system/bin/setup-blockdev.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/setup-blockdev.sh \
     $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/recovery.fstab \
     $(DEVICE_PATH)/recovery/root/system/etc/twrp.flags:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/twrp.flags \
+    $(DEVICE_PATH)/recovery/root/system/etc/vintf/manifest.xml:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/vintf/manifest.xml \
     $(DEVICE_PATH)/recovery/root/bbx_applets.lst:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/bbx_applets.lst \
     $(DEVICE_PATH)/recovery/root/system/etc/task_profiles.json:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/task_profiles.json
 
-# Touch controller firmware (Novatek NT36532, BOE + CSOT panels).
-# Installed to BOTH /vendor/firmware and /system/etc/firmware: the kernel
-# searches /etc/firmware, /vendor/firmware, ... in order, and /vendor is a
+# Vendor ramdisk files: KeyMint/qseecom stack (binaries, libs, init rc, vintf
+# manifests, ueventd rules) and Novatek touch firmware. Without the KeyMint
+# stack keystore2 aborts and the AERA UI never leaves its logo.
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*,$(DEVICE_PATH)/recovery/root/vendor,$(TARGET_COPY_OUT_RECOVERY)/root/vendor)
+
+# Touch controller firmware is also installed to /system/etc/firmware: the
+# kernel searches /etc/firmware before /vendor/firmware, and /vendor is a
 # mount point (the real vendor partition shadows ramdisk files there).
 PRODUCT_COPY_FILES += \
-    $(call find-copy-subdir-files,*,$(DEVICE_PATH)/recovery/root/vendor/firmware,$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware) \
     $(call find-copy-subdir-files,*,$(DEVICE_PATH)/recovery/root/vendor/firmware,$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/firmware)
 
 # Clyra-Flip kernel configs — staged by CI workflow into the kernel source tree
@@ -91,16 +100,19 @@ PRODUCT_PACKAGES += \
     libaera_tinyalsa \
     resetprop \
     toybox \
-    sh
+    sh \
+    lpflash \
+    lpmake \
+    lpunpack
 
-# API level — Android 16 (API 36)
-PRODUCT_SHIPPING_API_LEVEL := 36
-PRODUCT_TARGET_VNDK_VERSION := 36
-BOARD_SHIPPING_API_LEVEL := 36
-SHIPPING_API_LEVEL := 36
+# API level (matches the working noble6 AERA tree)
+BOARD_SHIPPING_API_LEVEL := 31
+PRODUCT_SHIPPING_API_LEVEL := 31
+PRODUCT_TARGET_VNDK_VERSION := 31
 
 # Dynamic partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)

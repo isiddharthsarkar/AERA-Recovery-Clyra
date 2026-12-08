@@ -12,12 +12,15 @@
 
 # Allow building with a minimal manifest
 ALLOW_MISSING_DEPENDENCIES := true
+BUILD_BROKEN_DUP_RULES := true
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+BUILD_BROKEN_PLUGIN_VALIDATION := soong-libaosprecovery_defaults soong-libguitwrp_defaults
 
 # Architecture — Pure 64-bit (arm64 only)
 TARGET_ARCH := arm64
 TARGET_ARCH_VARIANT := armv8-a
 TARGET_CPU_ABI := arm64-v8a
-TARGET_CPU_VARIANT := generic
+TARGET_CPU_VARIANT := kryo
 TARGET_2ND_ARCH :=
 TARGET_2ND_ARCH_VARIANT :=
 TARGET_2ND_CPU_ABI :=
@@ -108,6 +111,7 @@ BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true
 AB_OTA_PARTITIONS += \
     boot \
     init_boot \
+    recovery \
     vendor_boot \
     dtbo \
     vbmeta \
@@ -165,9 +169,12 @@ BOARD_USES_QCOM_FBE_DECRYPTION := $(FIXED_DECRYPT)
 AERA_USE_FSCRYPT_POLICY := 2
 BOARD_USES_METADATA_PARTITION := true
 
-PLATFORM_VERSION := 16
+# Platform version must match the installed ROM: KeyMint binds keys to these
+# values and takes them once per boot. With AERA's usual 99.87.36/2099-12-31 it
+# wants a key upgrade, which it then refuses.
+PLATFORM_VERSION := 17
+PLATFORM_VERSION_LAST_STABLE := 99.87.36
 PLATFORM_SECURITY_PATCH := 2026-11-01
-PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
 VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 
@@ -195,9 +202,10 @@ else
    AERA_SUPPORT_INPUT_AIDL_HAPTICS_FQNAME := "IVibrator/vibratorfeature"
 endif
 
-# === AERA Recovery UI / Display / Device config (Clyra) ===
-AERA_THEME := landscape_hdpi
-AERA_FRAMERATE := 120
+# === AERA Recovery UI / Display / Device config ===
+AERA_THEME := portrait_hdpi
+AERA_FRAMERATE := 60
+AERA_UI_ADAPTIVE_RESOLUTION := true
 RECOVERY_SDCARD_ON_DATA := true
 TARGET_RECOVERY_QCOM_RTC_FIX := true
 AERA_EXCLUDE_DEFAULT_USB_INIT := true
@@ -205,23 +213,23 @@ AERA_INCLUDE_NTFS_3G := true
 AERA_NO_EXFAT_FUSE := false
 AERA_USE_TOOLBOX := true
 TARGET_USES_MKE2FS := true
-AERA_INPUT_BLACKLIST := "hbtp_vm"
-AERA_BRIGHTNESS_PATH := "/sys/devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel0-backlight/brightness"
-AERA_MAX_BRIGHTNESS := 2047
-AERA_DEFAULT_BRIGHTNESS := 1023
+AERA_BRIGHTNESS_PATH := "/sys/class/backlight/panel0-backlight/brightness"
+AERA_MAX_BRIGHTNESS := 4095
+AERA_DEFAULT_BRIGHTNESS := 1200
 AERA_EXTRA_LANGUAGES := true
 AERA_DEFAULT_LANGUAGE := en
 AERA_NO_SCREEN_BLANK := true
 AERA_EXCLUDE_APEX := true
 AERA_HAS_EDL_MODE := true
-AERA_CUSTOM_CPU_TEMP_PATH := "/sys/class/thermal/thermal_zone45/temp"
+AERA_CUSTOM_CPU_TEMP_PATH := "/sys/class/thermal/thermal_zone30/temp"
 AERA_BATTERY_SYSFS_WAIT_SECONDS := 6
+AERA_DEVICE_VERSION := Redmi_Pad_Pro
+AERA_USE_SERIALNO_PROPERTY_FOR_DEVICE_ID := true
+AERA_SKIP_ADDITIONAL_FSTAB := true
+BOARD_PROPERTY_OVERRIDES_SPLIT_ENABLED := true
 
-# Screen — NT36532 panel is natively 1600×2560 portrait;
-# Android rotates to 2560×1600 for the tablet UI.
-TARGET_SCREEN_WIDTH := 1600
-TARGET_SCREEN_HEIGHT := 2560
-TARGET_SCREEN_DENSITY := 320
+# Screen size is set in aera_ruan.mk (AERA_SCREEN_H); the panel is natively
+# 1600×2560 portrait and the AERA UI is adaptive.
 
 # Multi-Device assert targets (OrangeFox-inspired device-support idea:
 # single recovery image serves both ruan & dizi; unified-script.sh picks

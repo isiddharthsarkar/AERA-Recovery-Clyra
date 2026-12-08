@@ -2,26 +2,27 @@
 # Copyright (C) 2024-2026 The AERA Recovery Project
 # Ruan/Dizi Qualcomm Recovery Init Script
 #
-# Hardware reference: noble6 device_xiaomi_ruan-6.6 init.recovery.qcom.rc
+# Based on the working noble6 device_xiaomi_ruan-AERA tree:
+#   https://github.com/noble6/device_xiaomi_ruan-AERA (aera-16.0)
+#
+# Hardware notes:
 #   - USB controller is a600000.ssusb, taken from ro.boot.usbcontroller
-#   - ADSP firmware is booted only after /firmware is mounted
+#   - ADSP (remoteproc0) is started only after /firmware is mounted; it
+#     reports the battery
 #   - dizi needs a USB re-attach after the gadget comes up
 #
-# NOTE: do NOT set module.ignore_loads. Recovery must load the installed
-# ROM's vendor modules (stock 5.10 or custom 6.6 kernel): touch, USB gadget,
-# qseecom (decryption), storage and charger drivers live there. Skipping
-# them leaves the UI up but touch/USB/reboot/decryption dead.
-#
 
-# Ruan/Dizi Recovery init
-import /init.recovery.qcom_decrypt.rc
+# KeyMint/qseecom services. keystore2 aborts without KeyMint, and AERA's UI
+# waits for keystore2 - without this the recovery stays on its logo.
+import /vendor/etc/init/ruan-crypto.rc
+
+on early-init
+    wait /sys/fs/selinux/enforce
+    write /sys/fs/selinux/enforce 0
 
 on init
-    write /sys/devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel0-backlight/brightness 200
+    write /sys/class/backlight/panel0-backlight/brightness 200
     setprop sys.usb.configfs 1
-    # Power menu actions (reboot to system / power off) and A/B slot
-    # control go through the boot control HAL; battery through the health HAL.
-    start boot-hal-1-2
 
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}
@@ -41,28 +42,51 @@ on fs
     exec_start setup-blockdev
     write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
 
-    # Mount firmware partition for modem/ADSP (absent on some dizi units is harmless)
+    # Firmware partition (modem). Absent on some dizi units - harmless.
     mkdir /firmware
-    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro context=u:object_r:firmware_file:s0
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
+    symlink /firmware /vendor/firmware_mnt
 
+    # qseecom / smcinvoke permissions for KeyMint
+    wait /dev/qseecom 5
+    chmod 0660 /dev/qseecom
+    chown system drmrpc /dev/qseecom
+    chmod 0660 /dev/smcinvoke
+    chown system drmrpc /dev/smcinvoke
+
+    # Persist bind mount (KeyMint reads /mnt/vendor/persist)
+    mkdir /mnt/vendor 0775 shell system
+    mkdir /mnt/vendor/persist 0775 shell system
+    mkdir /tmp/persist 0775 shell system
+    mount none /tmp/persist /mnt/vendor/persist bind rec
+
+# The ADSP reports the battery. boot_adsp comes from the audio stack, not
+# loaded here - start the remoteproc instead.
 on property:dev.mnt.blk.firmware=*
-    # ADSP boot and battery waits are handled by aera-audio-bootstrap,
-    # which checks that the sysfs nodes exist first (on the 5.10 kernel
-    # /sys/kernel/boot_adsp/boot and /sys/class/power_supply/battery may
-    # not be present, and init `wait` would block 5s each).
+    write /sys/class/remoteproc/remoteproc0/state start
     chmod 0755 /system/bin/aera-audio-bootstrap
     start aera-audio-bootstrap
     start health-hal-2-1
 
 # dizi: the dwc3 controller can miss the cable attach after boot and stay
-# "not attached". Re-run the attach once the gadget is up; init has no sleep,
-# so wait on a path that never appears.
+# "not attached". Re-run the attach once the gadget is up; init has no
+# sleep, so wait on a path that never appears.
 on property:sys.usb.state=fastboot
     write /sys/devices/platform/soc/a600000.ssusb/mode none
     wait /dev/.dizi-usb-settle 2
     write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
 
 on property:sys.usb.state=adb
+    write /sys/devices/platform/soc/a600000.ssusb/mode none
+    wait /dev/.dizi-usb-settle 2
+    write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
+
+on property:sys.usb.state=mtp,adb
+    write /sys/devices/platform/soc/a600000.ssusb/mode none
+    wait /dev/.dizi-usb-settle 2
+    write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
+
+on property:sys.usb.state=mtp
     write /sys/devices/platform/soc/a600000.ssusb/mode none
     wait /dev/.dizi-usb-settle 2
     write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
@@ -85,8 +109,9 @@ service aera-audio-bootstrap /system/bin/aera-audio-bootstrap
     oneshot
     seclabel u:r:recovery:s0
 
-# Post-boot setup: busybox applets, touch modules (ruan & dizi share the
-# Novatek NT36532 driver; BOE and CSOT firmware both ship in the ramdisk)
+# Post-boot setup: busybox applets, touch/charger modules
+# (ruan & dizi share the Novatek NT36532 driver; BOE and CSOT firmware both
+# ship in the ramdisk)
 service runatboot /system/bin/runatboot.sh
     class core
     user root

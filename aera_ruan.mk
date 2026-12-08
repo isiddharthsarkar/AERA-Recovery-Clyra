@@ -4,10 +4,11 @@
 # Clyra (ruan / dizi) AERA product configuration
 #
 
-# screen settings — Redmi Pad Pro 12.1" 2560x1600 120Hz
+# screen settings
 AERA_MAINTAINER := AERA-Recovery Team
 AERA_UI_ADAPTIVE_RESOLUTION := true
-AERA_SCREEN_H := 2560
+# In 1080-wide theme units (matches the working noble6 AERA tree).
+AERA_SCREEN_H := 2376
 AERA_STATUS_H := 100
 AERA_HIDE_NOTCH := 0
 AERA_CLOCK_POS := 1
@@ -21,7 +22,7 @@ AERA_NO_TREBLE_COMPATIBILITY_CHECK := 1
 AERA_DYNAMIC_FULL_SIZE := 9126805504
 
 # number of list options before scrollbar creation
-AERA_OPTIONS_LIST_NUM := 12
+AERA_OPTIONS_LIST_NUM := 8
 
 # A/B with recovery partition
 AERA_AB_DEVICE_WITH_RECOVERY_PARTITION := 1
@@ -56,4 +57,6 @@ AERA_BLOCK_OPERATIONS_AFTER_ROM_FLASH := 1
 AERA_ENABLE_WLAN := 1
 
 # Only ship root-provider modules for the device's Android kernel version
-AERA_ROOT_MODULE_KERNELS := 6.6
+AERA_ROOT_MODULE_KERNELS := 5.10
+
+AERA_DEFAULT_TIMEZONE := IST-5:30

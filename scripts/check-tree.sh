@@ -19,7 +19,12 @@ for f in \
     recovery/root/system/etc/recovery.fstab \
     recovery/root/system/etc/twrp.flags \
     recovery/root/system/etc/task_profiles.json \
+    recovery/root/system/etc/vintf/manifest.xml \
     recovery/root/init.recovery.qcom.rc \
+    recovery/root/init.recovery.usb.rc \
+    recovery/root/vendor/etc/init/ruan-crypto.rc \
+    recovery/root/vendor/bin/qseecomd \
+    recovery/root/vendor/bin/hw/android.hardware.security.keymint-service-qti \
     recovery/root/system/bin/otg-watch.sh \
     recovery/root/system/bin/logsaver.sh \
     recovery/root/system/bin/setup-blockdev.sh \
