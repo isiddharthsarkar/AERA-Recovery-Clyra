@@ -18,9 +18,9 @@ on:
         required: false
         default: ''
       with_kernel:
-        description: 'Inject the kernel into the recovery image (default: keep ramdisk-only layout)'
+        description: 'Inject the kernel into the recovery image (default: true)'
         required: true
-        default: 'false'
+        default: 'true'
         type: choice
         options:
           - 'false'

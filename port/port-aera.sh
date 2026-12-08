@@ -70,29 +70,22 @@ UNPACKED="$WORK/unpacked"
 python3 "$ROOT/port/bootimg_v4.py" unpack "$RECOVERY_IMG" "$UNPACKED"
 
 # ------------------------------------------------------------------ new kernel
-# AERA recovery images on Qualcomm A/B devices are ramdisk-only
-# (BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true): the kernel lives in the
-# boot partition and is flashed separately (e.g. the Clyra-Flip AnyKernel zip).
-# Keep that layout to stay inside the 100 MiB recovery partition. Set
-# PORT_WITH_KERNEL=1 to force injecting a kernel into the image.
-if [ -s "$UNPACKED/kernel" ] || [ "${PORT_WITH_KERNEL:-0}" = "1" ]; then
-    KERNEL_LOCAL=$(download_if_url "$KERNEL_IN" "$WORK/kernel-download")
-    if [ "$(head -c2 "$KERNEL_LOCAL")" = "PK" ]; then
-        mkdir -p "$WORK/kernel"
-        unzip -o -q "$KERNEL_LOCAL" -d "$WORK/kernel"
-        KIMG=$(find "$WORK/kernel" -type f -name Image | head -1)
-        [ -n "$KIMG" ] || KIMG=$(find "$WORK/kernel" -type f -iname 'Image*ruan*' | head -1)
-        [ -n "$KIMG" ] || KIMG=$(find "$WORK/kernel" -type f -iname 'Image*' | head -1)
-    else
-        # Raw kernel Image passed directly
-        KIMG="$KERNEL_LOCAL"
-    fi
-    [ -n "$KIMG" ] || { log "kernel Image not found in $KERNEL_IN"; exit 1; }
-    log "kernel Image: $KIMG"
-    cp -f "$KIMG" "$UNPACKED/kernel"
+# ALWAYS inject the kernel into the recovery image so it's self-contained.
+# The Clyra-Flip kernel zip or a raw Image file is required.
+KERNEL_LOCAL=$(download_if_url "$KERNEL_IN" "$WORK/kernel-download")
+if [ "$(head -c2 "$KERNEL_LOCAL")" = "PK" ]; then
+    mkdir -p "$WORK/kernel"
+    unzip -o -q "$KERNEL_LOCAL" -d "$WORK/kernel"
+    KIMG=$(find "$WORK/kernel" -type f -name Image | head -1)
+    [ -n "$KIMG" ] || KIMG=$(find "$WORK/kernel" -type f -iname 'Image*ruan*' | head -1)
+    [ -n "$KIMG" ] || KIMG=$(find "$WORK/kernel" -type f -iname 'Image*' | head -1)
 else
-    log "donor has no kernel (ramdisk-only recovery layout): flash the Clyra-Flip kernel to boot separately"
+    # Raw kernel Image passed directly
+    KIMG="$KERNEL_LOCAL"
 fi
+[ -n "$KIMG" ] || { log "kernel Image not found in $KERNEL_IN"; exit 1; }
+log "kernel Image: $KIMG"
+cp -f "$KIMG" "$UNPACKED/kernel"
 
 # ------------------------------------------------------------ ramdisk unpack
 RAMDISK="$UNPACKED/ramdisk"

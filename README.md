@@ -118,20 +118,26 @@ Files:
 
 The port:
 1. takes `recovery.img` from an AERA release ZIP of a donor device,
-2. keeps the donor's **ramdisk-only recovery layout** (AERA recovery on
-   Qualcomm A/B devices has no kernel in the recovery partition; the boot
-   kernel is flashed separately with the Clyra-Flip zip). Set
-   `PORT_WITH_KERNEL=1` to inject the Clyra-Flip Image instead,
+2. **injects the Clyra-Flip kernel** into the recovery image so it's
+   self-contained (no separate kernel flash needed),
 3. overlays the Clyra device fixes into the ramdisk
    (`init.recovery.qcom.rc`, `unified-script.sh`, `set-device`,
    `aera-audio-bootstrap`, `runatboot.sh`, `pre_rom_flash.sh`,
    `recovery.fstab`, `twrp.flags`, Novatek touch firmware),
 4. repacks the boot image (header v4, same geometry as the donor) as
-   **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<build date>-recovery.img`** and
-   verifies magic, header version and the 100 MiB partition limit.
+   **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<build date>-recovery.img`**
+   and verifies magic, header version and the 100 MiB partition limit.
 
-Install the result in two steps: flash the Clyra-Flip AnyKernel zip (boot
-kernel), then flash the ported recovery image to the recovery partition.
+Install the result in two steps:
+1. Flash **`AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.img`** to
+   the recovery partition:
+   ```bash
+   fastboot flash recovery AERA-Unofficial-R1.0-RUAN-DIZI-v1.0.0-<date>-recovery.img
+   ```
+2. Reboot to recovery.
+
+No separate kernel flash is needed — the Clyra-Flip kernel is embedded
+in the recovery image.
 
 ### Recommended donor
 
