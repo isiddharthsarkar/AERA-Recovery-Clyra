@@ -1,7 +1,7 @@
 #!/system/bin/sh
 #
 # Copyright (C) 2024-2026 The AERA Recovery Project
-# Clyra (ruan / dizi) Post-Boot Setup Script
+# Ruan/Dizi Post-Boot Setup Script
 #
 
 DEBUG=0
@@ -26,23 +26,29 @@ isloaded() {
     fi
 }
 
-# Load touch drivers
-load_touch_drivers() {
-    path1=/vendor/lib/modules/1.1
-    path2=/tmp/vendor/lib/modules
-    path3=/lib/modules
-    modules="xiaomi_touch focaltech_touch focaltech_fts goodix_core goodix_fod"
+# Load a module from the installed ROM's module directories.
+# The recovery boots the ROM's kernel, so the ROM's modules are the ones
+# that match it (stock 5.10 or custom 6.6).
+try_modprobe() {
+    mod="$1"
+    [ "$(isloaded "$mod")" = "1" ] && { LOGMSG "$mod is already loaded"; return 0; }
+    for d in /vendor/lib/modules/1.1 /tmp/vendor/lib/modules /lib/modules; do
+        modprobe -d "$d" "$mod" 2>/dev/null
+        [ "$(isloaded "$mod")" = "1" ] && { LOGMSG "$mod loaded from $d"; return 0; }
+    done
+    LOGMSG "$mod not available"
+    return 1
+}
 
-    for mod in $modules; do
-        if [ "$(isloaded $mod)" = "1" ]; then
-            LOGMSG "$mod is already loaded"
-            continue
-        fi
-        modprobe -d "$path1" "$mod" 2>/dev/null
-        [ "$(isloaded $mod)" = "1" ] && continue
-        modprobe -d "$path2" "$mod" 2>/dev/null
-        [ "$(isloaded $mod)" = "1" ] && continue
-        modprobe -d "$path3" "$mod" 2>/dev/null
+# Touch/pen, charger/battery and PMIC glue. The health HAL reads
+# /sys/class/power_supply, which only appears once the charger driver loads.
+load_vendor_drivers() {
+    for mod in \
+        xiaomi_touch focaltech_touch focaltech_fts goodix_core goodix_fod \
+        qti_battery_charger_main pmic_glink_altmode pmic_glink \
+        ucsi_glink dwc3-msm
+    do
+        try_modprobe "$mod"
     done
 }
 
@@ -67,10 +73,30 @@ run_ksu_spoof() {
     fi
 }
 
+# Dump bring-up state to the recovery log so failures can be diagnosed from
+# an adb pull of /tmp/recovery.log without re-flashing.
+dump_diagnostics() {
+    {
+        echo "--- runatboot diagnostics $(date) ---"
+        echo "kernel: $(uname -r)"
+        echo "power_supply:"
+        ls /sys/class/power_supply/ 2>/dev/null
+        for ps in /sys/class/power_supply/*/capacity; do
+            [ -f "$ps" ] && echo "  $ps=$(cat "$ps" 2>/dev/null)"
+        done
+        echo "loaded modules (touch/charger/usb):"
+        lsmod | grep -E "touch|charger|pmic|dwc3|qseecom|ufs" 2>/dev/null
+        echo "block by-name:"
+        ls /dev/block/by-name/ 2>/dev/null | head -30
+        echo "--- end diagnostics ---"
+    } >> /tmp/recovery.log 2>&1
+}
+
 LOGMSG "- Running $0 on $(date)"
 selected_busybox_applets
 run_ksu_spoof
-load_touch_drivers
+load_vendor_drivers
+dump_diagnostics
 
 # Create USB-OTG mount point
 mkdir -p /usb_otg 2>/dev/null
