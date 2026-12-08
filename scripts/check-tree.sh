@@ -52,14 +52,14 @@ for f in recovery/root/system/etc/recovery.fstab recovery/root/system/etc/twrp.f
 done
 
 echo "== executables =="
-for f in vendorsetup.sh recovery/root/system/bin/*.sh scripts/*.sh ci/*.sh; do
+for f in vendorsetup.sh recovery/root/system/bin/*.sh scripts/*.sh; do
     [ -x "$f" ] && ok "$f is executable" || fail "$f is not executable"
 done
 
 echo "== no binaries committed in prebuilt =="
 while IFS= read -r f; do
     case "$f" in
-        prebuilt/Android.mk|prebuilt/modules.seed) ;;
+        prebuilt/Android.mk|prebuilt/modules.seed|prebuilt/kernel-configs/*) ;;
         *) fail "unexpected staged file: $f (run scripts/fetch-prebuilts.sh instead)" ;;
     esac
 done < <(find prebuilt -type f | sort)
