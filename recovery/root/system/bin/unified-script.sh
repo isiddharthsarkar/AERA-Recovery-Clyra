@@ -243,9 +243,11 @@ resetprop "ro.recovery.service" "AERA"
 
 # Release version: stamped by the port/build into /system/etc/aera-release
 # so the recovery always reports the version that was actually shipped.
+# ro.aera.release.version is the property the AERA UI displays.
 AERA_VERSION="1.0.1-Ruan-Dizi"
 [ -f /system/etc/aera-release ] && AERA_VERSION=$(cat /system/etc/aera-release 2>/dev/null | tr -d ' \r\n')
 resetprop "ro.aera.version" "$AERA_VERSION"
+resetprop "ro.aera.release.version" "$AERA_VERSION"
 
 # Display properties for Redmi Pad Pro (1600x2560 native portrait, 120Hz)
 resetprop "ro.sf.lcd_density" "320"
