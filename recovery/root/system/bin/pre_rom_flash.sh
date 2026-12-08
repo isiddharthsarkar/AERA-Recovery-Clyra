@@ -9,7 +9,7 @@ LOGMSG() {
 }
 
 do_prep() {
-    local D=/data/cache/recovery/
+    D=/data/cache/recovery/
     if [ ! -d "$D" ]; then
         LOGMSG "Creating $D ..."
         mkdir -p "$D"

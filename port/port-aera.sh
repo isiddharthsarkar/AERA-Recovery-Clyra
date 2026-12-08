@@ -87,12 +87,12 @@ decompress() {
 }
 compress() {
     case "$FMT" in
-        gzip)     gzip -9 -c ;;
-        lz4-legacy|lz4) lz4 -l -9 -c ;;
-        lz4)      lz4 -9 -c ;;
-        zstd)     zstd -19 -c ;;
-        xz)       xz -9 -c ;;
-        *)        cat ;;
+        gzip)      gzip -9 -c ;;
+        lz4-legacy) lz4 -l -9 -c ;;
+        lz4)       lz4 -9 -c ;;
+        zstd)      zstd -19 -c ;;
+        xz)        xz -9 -c ;;
+        *)         cat ;;
     esac
 }
 
@@ -113,6 +113,7 @@ system/bin/runatboot.sh
 system/bin/pre_rom_flash.sh
 system/etc/recovery.fstab
 system/etc/twrp.flags
+system/etc/bbx_applets.lst
 "
 for f in $OVERLAY_FILES; do
     src="$ROOT/recovery/root/$f"
