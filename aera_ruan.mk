@@ -39,7 +39,10 @@ ifeq ($(FIXED_DECRYPT),false)
     AERA_SKIP_FBE_DECRYPTION := 1
 endif
 
-AERA_USE_LOCKSCREEN_BUTTON := 1
+# Lockscreen disabled by default: on first bring-up the touch driver may not
+# be loaded yet, and a lockscreen that cannot be swiped leaves the UI stuck.
+# Set to 1 to enable it once touch is verified on hardware.
+AERA_USE_LOCKSCREEN_BUTTON := 0
 AERA_USE_DMCTL := 1
 AERA_FORCE_PREBUILT_KERNEL := 1
 AERA_USE_AIDL_BOOT_CONTROL := 1

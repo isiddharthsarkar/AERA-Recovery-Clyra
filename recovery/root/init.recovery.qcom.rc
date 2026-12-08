@@ -1,22 +1,27 @@
 #
 # Copyright (C) 2024-2026 The AERA Recovery Project
-# Clyra (ruan / dizi) Qualcomm Recovery Init Script
+# Ruan/Dizi Qualcomm Recovery Init Script
 #
 # Hardware reference: noble6 device_xiaomi_ruan-6.6 init.recovery.qcom.rc
 #   - USB controller is a600000.ssusb, taken from ro.boot.usbcontroller
 #   - ADSP firmware is booted only after /firmware is mounted
 #   - dizi needs a USB re-attach after the gadget comes up
 #
+# NOTE: do NOT set module.ignore_loads. Recovery must load the installed
+# ROM's vendor modules (stock 5.10 or custom 6.6 kernel): touch, USB gadget,
+# qseecom (decryption), storage and charger drivers live there. Skipping
+# them leaves the UI up but touch/USB/reboot/decryption dead.
+#
 
-# Skip 5.10 vendor module loading - incompatible with 6.6 kernel
-setprop module.ignore_loads 1
-
-# Clyra Recovery init
+# Ruan/Dizi Recovery init
 import /init.recovery.qcom_decrypt.rc
 
 on init
-    write /sys/class/backlight/panel0-backlight/brightness 200
+    write /sys/devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel0-backlight/brightness 200
     setprop sys.usb.configfs 1
+    # Power menu actions (reboot to system / power off) and A/B slot
+    # control go through the boot control HAL; battery through the health HAL.
+    start boot-hal-1-2
 
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}
@@ -38,6 +43,8 @@ on property:dev.mnt.blk.firmware=*
     # Boot ADSP for PMIC/audio once firmware is mounted
     write /sys/kernel/boot_adsp/boot 1
     wait /sys/class/power_supply/battery 2
+    # Battery/charger reporting for the status bar and power menu
+    start health-hal-2-1
     chmod 0755 /system/bin/aera-audio-bootstrap
     start aera-audio-bootstrap
 

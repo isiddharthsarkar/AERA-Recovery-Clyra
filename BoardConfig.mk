@@ -228,8 +228,13 @@ TARGET_SCREEN_DENSITY := 320
 # the active personality at runtime, set-device lets the user override)
 TARGET_OTA_ASSERT_DEVICE := ruan,dizi,dizi_global,dizi_in,dizi_cn,ruan_global,ruan_in
 
-# Vendor modules loaded into the recovery ramdisk
-AERA_LOAD_VENDOR_MODULES := "rproc_qcom_common.ko qcom_q6v5.ko qcom_q6v5_pas.ko qcom_esoc.ko qcom_sysmon.ko qcom_smd.ko qcom_glink_smem.ko qcom_glink.ko pdr_interface.ko qmi_helpers.ko audio_pkt_dlkm.ko audio_prm_dlkm.ko wsa883x_dlkm.ko xiaomi_touch.ko goodix_core.ko focaltech_fts.ko cnss2.ko msm_kgsl.ko"
+# Vendor modules loaded into the recovery ramdisk.
+# Union of the AERA core modules and the modules the Orangefox tree loads on
+# this hardware: display (msm_drm), GPU, touch/pen (NT36532 + vendor drivers),
+# crypto (qseecom for FBE decryption), USB gadget/OTG, charger, Wi-Fi.
+# The loader skips names the running kernel does not provide, so one list
+# works for both the stock 5.10 and the 6.6 kernel.
+AERA_LOAD_VENDOR_MODULES := "msm_drm.ko msm_kgsl.ko rproc_qcom_common.ko qcom_q6v5.ko qcom_q6v5_pas.ko qcom_esoc.ko qcom_sysmon.ko qcom_smd.ko qcom_glink_smem.ko qcom_glink.ko pdr_interface.ko qmi_helpers.ko audio_pkt_dlkm.ko audio_prm_dlkm.ko wsa883x_dlkm.ko nt36532_spi.ko nt36xxx-spi.ko nt36xxx-i2c.ko xiaomi_touch.ko goodix_core.ko focaltech_touch.ko focaltech_fts.ko qseecom-mod.ko qseecom_dlkm.ko dwc3-msm.ko phy-msm-ssusb-qmp.ko phy-msm-snps-hs.ko usb_bam.ko usb_f_gsi.ko usb_f_diag.ko usb_f_cdev.ko usb_f_qdss.ko altmode-glink.ko ucsi_glink.ko pmic_glink.ko fsa4480-i2c.ko qti_battery_charger_main.ko cnss2.ko cnss_prealloc.ko cnss_utils.ko cnss_nl.ko mi_cnss_statistic.ko cnss_plat_ipc_qmi_svc.ko wlan_firmware_service.ko qca_cld3_qca6750.ko"
 AERA_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
 
 # libexpat is needed by the recovery's key handling on this platform.
