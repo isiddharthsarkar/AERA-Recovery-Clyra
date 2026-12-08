@@ -8,10 +8,11 @@
 #   - dizi needs a USB re-attach after the gadget comes up
 #
 
-# qcom_decrypt / qcom_decrypt_fbe modules (qseecomd + keymaster/keymint HALs)
-# NOT available in this device tree — decryption must be handled
-# by the AERA recovery binary or external tools.
-# import /init.recovery.qcom_decrypt.rc  <-- not present
+# Skip 5.10 vendor module loading - incompatible with 6.6 kernel
+setprop module.ignore_loads 1
+
+# Clyra Recovery init
+import /init.recovery.clyra-flip.rc
 
 on init
     write /sys/class/backlight/panel0-backlight/brightness 200
