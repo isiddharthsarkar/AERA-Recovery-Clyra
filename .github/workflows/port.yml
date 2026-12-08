@@ -1,10 +1,13 @@
-name: Port AERA Recovery to Clyra
+name: Port AERA Recovery to Ruan/Dizi
 
 # Port an existing AERA recovery image from a donor device to ruan/dizi
 # instead of building the full AOSP tree. Needs only a few hundred MB of disk,
 # so it runs fine on a standard GitHub-hosted runner.
 #
 # Manual only: this workflow is never triggered by a push.
+#
+# Output is unified: a single recovery image serves both ruan & dizi;
+# the dynamic device personality engine picks the active identity at runtime.
 
 on:
   workflow_dispatch:
@@ -36,11 +39,11 @@ env:
 
 jobs:
   port:
-    name: "Port AERA recovery to Clyra (ruan/dizi)"
+    name: "Port AERA recovery to Ruan/Dizi"
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - name: Checkout Clyra device tree
+      - name: Checkout Ruan/Dizi device tree
         uses: actions/checkout@v7
 
       - name: Install port tools
@@ -48,7 +51,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y unzip zip curl file lz4 zstd xz-utils cpio python3
 
-      - name: Port AERA recovery to Clyra
+      - name: Port AERA recovery to Ruan/Dizi
         id: port
         run: |
           set -o pipefail

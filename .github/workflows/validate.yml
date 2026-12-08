@@ -1,4 +1,4 @@
-name: Validate AERA Recovery Clyra device tree
+name: Validate AERA Recovery Ruan/Dizi device tree
 
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Checkout Clyra device tree
+      - name: Checkout Ruan/Dizi device tree
         uses: actions/checkout@v7
 
       - name: Install validation tools
