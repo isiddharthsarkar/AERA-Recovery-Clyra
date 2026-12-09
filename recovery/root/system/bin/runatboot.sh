@@ -44,19 +44,24 @@ try_modprobe() {
     return 1
 }
 
-# Touch/pen, charger/battery, Wi-Fi and PMIC/USB glue. The health HAL reads
-# /sys/class/power_supply, which only appears once the charger driver loads;
-# Wi-Fi needs the CNSS stack before wpa_supplicant can bring the radio up.
+# Touch/pen, charger/battery, Wi-Fi, Bluetooth and mobile-data/IPC glue.
+# Dependency modules (QMI/QRTR/GLink/remoteproc) are loaded before leaf
+# drivers so insmod fallback works even without modules.dep.
 load_vendor_drivers() {
     for mod in \
+        qmi_helpers qrtr qrtr-smd qcom_glink qcom_glink_smem qcom_smd \
+        pdr_interface rproc_qcom_common qcom_sysmon qcom_q6v5 qcom_q6v5_pas \
+        qcom_q6v5_mss \
         nt36532_spi nt36xxx-spi nt36xxx-i2c xiaomi_touch \
         focaltech_touch focaltech_fts goodix_core goodix_fod \
         qseecom-mod qseecom_dlkm \
         qti_battery_charger_main qti_battery_charger pmic_glink_altmode pmic_glink \
         altmode-glink ucsi_glink fsa4480-i2c \
         dwc3-msm phy-msm-ssusb-qmp phy-msm-snps-hs usb_bam \
-        cnss2 cnss_prealloc cnss_utils cnss_nl mi_cnss_statistic \
-        cnss_plat_ipc_qmi_svc wlan_firmware_service qca_cld3_qca6750
+        cnss_prealloc cnss_utils cnss_nl mi_cnss_statistic \
+        cnss_plat_ipc_qmi_svc wlan_firmware_service cnss2 qca_cld3_qca6750 \
+        btpower bluetooth_power bt_fm_slim \
+        ipa_fmwk ipa3 rmnet_core rmnet_ctl rmnet_offload
     do
         try_modprobe "$mod"
     done

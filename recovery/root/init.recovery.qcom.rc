@@ -48,6 +48,11 @@ on fs
     mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
     symlink /firmware /vendor/firmware_mnt
 
+    # Bluetooth firmware partition.
+    mkdir /bt_firmware
+    mount vfat /dev/block/bootdevice/by-name/bluetooth${ro.boot.slot_suffix} /bt_firmware ro
+    symlink /bt_firmware /vendor/bt_firmware
+
     # qseecom / smcinvoke permissions for KeyMint
     wait /dev/qseecom 5
     chmod 0660 /dev/qseecom
