@@ -74,16 +74,6 @@ jobs:
           chmod +x port/package-flashable.sh
           port/package-flashable.sh "artifacts/$IMG" "artifacts/$ZIP"
 
-      - name: Write checksums
-        if: success()
-        run: |
-          cd artifacts
-          for f in *.img *.zip; do
-            [ -f "$f" ] || continue
-            sha256sum "$f" > "$f.sha256"
-          done
-          cat *.sha256
-
       - name: Update CHANGELOG.md
         if: success()
         run: |
@@ -141,7 +131,6 @@ jobs:
 
             - **recovery.img**: Flash to recovery partition
             - **recovery.zip**: Flashable ZIP installer
-            - **.sha256**: Checksums for verification
 
             ## Installation
 
@@ -154,8 +143,8 @@ jobs:
             The recovery uses a dynamic personality engine that detects ruan vs dizi
             at runtime. No separate builds needed.
           files: |
-            artifacts/*
-            !artifacts/*.sha256
+            artifacts/*.img
+            artifacts/*.zip
           draft: false
           prerelease: false
 
