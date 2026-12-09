@@ -115,6 +115,11 @@ system/bin/aera-audio-bootstrap
 system/bin/runatboot.sh
 system/bin/pre_rom_flash.sh
 system/bin/otg-watch.sh
+system/bin/otg-mode.sh
+system/bin/adsp-charger.sh
+system/bin/cpu-temp.sh
+system/bin/select-modules.sh
+system/bin/usb-rebind.sh
 system/bin/logsaver.sh
 system/bin/setup-blockdev.sh
 system/etc/recovery.fstab

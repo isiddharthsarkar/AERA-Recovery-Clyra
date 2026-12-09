@@ -19,6 +19,8 @@ import /vendor/etc/init/ruan-crypto.rc
 on early-init
     wait /sys/fs/selinux/enforce
     write /sys/fs/selinux/enforce 0
+    # The installed 6.6 kernel cannot load the stock 5.10 vendor modules.
+    setprop module.ignore_loads 1
 
 on init
     write /sys/class/backlight/panel0-backlight/brightness 200
@@ -42,6 +44,11 @@ on fs
     exec_start setup-blockdev
     write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
 
+    # Stage matching kernel-version modules into /vendor/lib/modules/1.1
+    # and link the CPU thermal zone to /tmp/cpu_temp.
+    exec u:r:recovery:s0 root root -- /system/bin/select-modules.sh
+    exec u:r:recovery:s0 root root -- /system/bin/cpu-temp.sh
+
     # Firmware partition (modem). Absent on some dizi units - harmless.
     mkdir /firmware
     mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
@@ -60,36 +67,31 @@ on fs
     mkdir /tmp/persist 0775 shell system
     mount none /tmp/persist /mnt/vendor/persist bind rec
 
-# The ADSP reports the battery. boot_adsp comes from the audio stack, not
-# loaded here - start the remoteproc instead.
+# Boot ADSP and restart health-hal-2-1 once /sys/class/power_supply/battery
+# is registered, and start the audio bootstrap.
 on property:dev.mnt.blk.firmware=*
-    write /sys/class/remoteproc/remoteproc0/state start
     chmod 0755 /system/bin/aera-audio-bootstrap
     start aera-audio-bootstrap
-    start health-hal-2-1
+    start adsp_charger
 
-# dizi: the dwc3 controller can miss the cable attach after boot and stay
-# "not attached". Re-run the attach once the gadget is up; init has no
-# sleep, so wait on a path that never appears.
-on property:sys.usb.state=fastboot
-    write /sys/devices/platform/soc/a600000.ssusb/mode none
-    wait /dev/.dizi-usb-settle 2
-    write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
+# Retries the UDC bind if dwc3 fails with -77 at boot or on USB mode switches.
+service usb_rebind /system/bin/usb-rebind.sh
+    class late_start
+    oneshot
+    user root
+    group root
+    seclabel u:r:recovery:s0
 
-on property:sys.usb.state=adb
-    write /sys/devices/platform/soc/a600000.ssusb/mode none
-    wait /dev/.dizi-usb-settle 2
-    write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
+on property:sys.usb.config=*
+    restart usb_rebind
 
-on property:sys.usb.state=mtp,adb
-    write /sys/devices/platform/soc/a600000.ssusb/mode none
-    wait /dev/.dizi-usb-settle 2
-    write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
-
-on property:sys.usb.state=mtp
-    write /sys/devices/platform/soc/a600000.ssusb/mode none
-    wait /dev/.dizi-usb-settle 2
-    write /sys/devices/platform/soc/a600000.ssusb/mode peripheral
+# Boots ADSP and restarts health-hal-2-1 so battery/charging info works.
+service adsp_charger /system/bin/adsp-charger.sh
+    oneshot
+    disabled
+    user root
+    group root
+    seclabel u:r:recovery:s0
 
 # Unified dynamic device personality service (ruan / dizi)
 service unified-script /system/bin/unified-script.sh
@@ -125,12 +127,38 @@ on boot
     chmod 0755 /system/bin/set-device
     chmod 0755 /system/bin/runatboot.sh
     chmod 0755 /system/bin/otg-watch.sh
+    chmod 0755 /system/bin/otg-mode.sh
     chmod 0755 /system/bin/logsaver.sh
+    chmod 0755 /system/bin/adsp-charger.sh
+    chmod 0755 /system/bin/cpu-temp.sh
+    chmod 0755 /system/bin/select-modules.sh
+    chmod 0755 /system/bin/usb-rebind.sh
+
+    # NT36532 touchscreen and active pen (Redmi / POCO Smart Pen).
+    chown system system /dev/xiaomi-touch
+    chmod 0660 /dev/xiaomi-touch
+    chown system system /dev/mipp_pen0
+    chmod 0660 /dev/mipp_pen0
+    chown system system /sys/class/touch/touch_dev/pen_connect_strategy
+    chmod 0664 /sys/class/touch/touch_dev/pen_connect_strategy
+    write /sys/class/touch/touch_dev/pen_connect_strategy 1
+
     start unified-script
     start runatboot
+    start adsp_charger
     start otg_watch
     start logsaver
     setprop sys.usb.config adb,mtp
+
+on property:twrp.modules.loaded=true
+    chown system system /dev/xiaomi-touch
+    chmod 0660 /dev/xiaomi-touch
+    chown system system /dev/mipp_pen0
+    chmod 0660 /dev/mipp_pen0
+    chown system system /sys/class/touch/touch_dev/pen_connect_strategy
+    chmod 0664 /sys/class/touch/touch_dev/pen_connect_strategy
+    write /sys/class/touch/touch_dev/pen_connect_strategy 1
+    start adsp_charger
 
 # Maintains a stable /dev/block/usb_otg symlink for USB-OTG storage.
 service otg_watch /system/bin/otg-watch.sh

@@ -19,6 +19,9 @@ vendor.gatekeeper.disable_spu=true
 
 # USB Config
 vendor.usb.use_ffs_mtp=1
+sys.usb.mtp.batchcancel=1
+ro.recovery.usb.vid=18D1
+ro.recovery.usb.adb.pid=4EE7
 
 # API Level
 ro.vendor.api_level=36

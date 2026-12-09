@@ -45,6 +45,11 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/recovery/root/system/bin/runatboot.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/runatboot.sh \
     $(DEVICE_PATH)/recovery/root/system/bin/pre_rom_flash.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/pre_rom_flash.sh \
     $(DEVICE_PATH)/recovery/root/system/bin/otg-watch.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/otg-watch.sh \
+    $(DEVICE_PATH)/recovery/root/system/bin/otg-mode.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/otg-mode.sh \
+    $(DEVICE_PATH)/recovery/root/system/bin/adsp-charger.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/adsp-charger.sh \
+    $(DEVICE_PATH)/recovery/root/system/bin/cpu-temp.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/cpu-temp.sh \
+    $(DEVICE_PATH)/recovery/root/system/bin/select-modules.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/select-modules.sh \
+    $(DEVICE_PATH)/recovery/root/system/bin/usb-rebind.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/usb-rebind.sh \
     $(DEVICE_PATH)/recovery/root/system/bin/logsaver.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/logsaver.sh \
     $(DEVICE_PATH)/recovery/root/system/bin/setup-blockdev.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/setup-blockdev.sh \
     $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/recovery.fstab \

@@ -17,11 +17,17 @@
 /recovery       emmc    /dev/block/bootdevice/by-name/recovery    flags=slotselect;backup=1;flashimg=1;display="Recovery"
 /dtbo           emmc    /dev/block/bootdevice/by-name/dtbo        flags=slotselect;backup=1;flashimg=1;display="DTBO"
 /vbmeta         emmc    /dev/block/bootdevice/by-name/vbmeta      flags=slotselect;backup=1;flashimg=1;display="VBMeta"
+/vbmeta_system  emmc    /dev/block/bootdevice/by-name/vbmeta_system flags=slotselect;backup=1;flashimg=1;display="VBMeta System"
 
 # Firmware & radio (ruan cellular + dizi Wi-Fi compatibility)
-/firmware       vfat    /dev/block/bootdevice/by-name/modem       flags=slotselect;display="Firmware";mounttodecrypt
-/persist        ext4    /dev/block/bootdevice/by-name/persist     flags=display="Persist";backup=1
+/firmware       vfat    /dev/block/bootdevice/by-name/modem       flags=slotselect;display="Firmware";mounttodecrypt;fsflags="ro,shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_file:s0"
+/persist        ext4    /dev/block/bootdevice/by-name/persist     flags=display="Persist";fsflags=ro
 /persist_image  emmc    /dev/block/bootdevice/by-name/persist     flags=display="Persist Image";backup=1
+
+# Modem partitions (ruan 5G only — ignored safely on dizi)
+/modem          emmc    /dev/block/bootdevice/by-name/modem       flags=slotselect;backup=1;display="Modem"
+/bluetooth      emmc    /dev/block/bootdevice/by-name/bluetooth   flags=slotselect;backup=1;subpartitionof=/modem
+/dsp            emmc    /dev/block/bootdevice/by-name/dsp         flags=slotselect;backup=1;subpartitionof=/modem
 
 # Cellular modem & EFS (ruan 5G only — ignored safely on dizi)
 /efs1           emmc    /dev/block/bootdevice/by-name/modemst1    flags=slotselect;backup=1;display="EFS"
@@ -30,7 +36,9 @@
 /efsg           emmc    /dev/block/bootdevice/by-name/fsg         flags=backup=1;subpartitionof=/efs1
 
 # Removable storage
-# MicroSD: SDC2 slot (8804000.sdhci) enumerates as mmcblk0 on this firmware.
-/external_sd    auto    /dev/block/mmcblk0p1  /dev/block/mmcblk0  flags=display="MicroSD";storage;wipeingui;removable;encryptable=userdata
-# USB-OTG: UFS occupies sda..sdf, first USB disk is usually sdg.
-/usbstorage     auto    /dev/block/sdg1       /dev/block/sdg      flags=display="USB OTG";storage;wipeingui;removable
+# MicroSD: SDC2 slot (8804000.sdhci) enumerates as mmcblk1.
+/external_sd    auto    /dev/block/mmcblk1p1  /dev/block/mmcblk1  flags=fsflags=utf8;display="MicroSD";storage;wipeingui;removable
+# USB-OTG: UFS occupies sda..sdf, so the first USB disk is usually sdg.
+# otg-watch.sh additionally maintains /dev/block/usb_otg for hubs with a
+# different disk count or for sticks without a partition table.
+/usb_otg        auto    /dev/block/sdg1       /dev/block/usb_otg  flags=fsflags=utf8;display="USB-Storage";storage;wipeingui;removable

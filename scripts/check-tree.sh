@@ -26,6 +26,11 @@ for f in \
     recovery/root/vendor/bin/qseecomd \
     recovery/root/vendor/bin/hw/android.hardware.security.keymint-service-qti \
     recovery/root/system/bin/otg-watch.sh \
+    recovery/root/system/bin/otg-mode.sh \
+    recovery/root/system/bin/adsp-charger.sh \
+    recovery/root/system/bin/cpu-temp.sh \
+    recovery/root/system/bin/select-modules.sh \
+    recovery/root/system/bin/usb-rebind.sh \
     recovery/root/system/bin/logsaver.sh \
     recovery/root/system/bin/setup-blockdev.sh \
     recovery/root/system/bin/unified-script.sh \
