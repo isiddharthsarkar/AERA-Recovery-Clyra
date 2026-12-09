@@ -23,5 +23,8 @@ sys.usb.mtp.batchcancel=1
 ro.recovery.usb.vid=18D1
 ro.recovery.usb.adb.pid=4EE7
 
+# Wi-Fi
+wifi.interface=wlan0
+
 # API Level
 ro.vendor.api_level=36
