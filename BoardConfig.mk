@@ -213,10 +213,11 @@ TARGET_SCREEN_HEIGHT := 2560
 TARGET_SCREEN_DENSITY := 320
 
 # Default to landscape (90 deg clockwise, 2560x1600) with matching touch
-# coordinate transform, matching the working Orangefox-Ruan-Dizi setup.
+# coordinate transform. Enabling the runtime Rotation toggle in aeraui
+# (Quick Settings) swaps the logical dimensions to switch to portrait.
+# Do not set legacy TW_ROTATION here, as minui would transform the frame a second time.
 RUAN_LANDSCAPE ?= true
 ifeq ($(RUAN_LANDSCAPE),true)
-    TW_ROTATION := 90
     AERA_ROTATION := 90
     RECOVERY_TOUCHSCREEN_SWAP_XY := true
     RECOVERY_TOUCHSCREEN_FLIP_Y := true
