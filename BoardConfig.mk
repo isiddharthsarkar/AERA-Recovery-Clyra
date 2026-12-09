@@ -206,11 +206,21 @@ endif
 
 # === AERA Recovery UI / Display / Device config ===
 AERA_THEME := portrait_hdpi
-AERA_FRAMERATE := 60
+AERA_FRAMERATE := 120
 AERA_UI_ADAPTIVE_RESOLUTION := true
-# Orientation is a runtime rotation in aeraui (Quick Settings): it swaps the
-# logical canvas dimensions, so no TW_ROTATION is set here. TW_ROTATION is a
-# legacy minui rotation and would transform the frame a second time.
+TARGET_SCREEN_WIDTH := 1600
+TARGET_SCREEN_HEIGHT := 2560
+TARGET_SCREEN_DENSITY := 320
+
+# Default to landscape (90 deg clockwise, 2560x1600) with matching touch
+# coordinate transform, matching the working Orangefox-Ruan-Dizi setup.
+RUAN_LANDSCAPE ?= true
+ifeq ($(RUAN_LANDSCAPE),true)
+    TW_ROTATION := 90
+    AERA_ROTATION := 90
+    RECOVERY_TOUCHSCREEN_SWAP_XY := true
+    RECOVERY_TOUCHSCREEN_FLIP_Y := true
+endif
 RECOVERY_SDCARD_ON_DATA := true
 TARGET_RECOVERY_QCOM_RTC_FIX := true
 AERA_EXCLUDE_DEFAULT_USB_INIT := true

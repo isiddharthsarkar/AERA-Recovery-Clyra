@@ -267,9 +267,9 @@ AERA_VERSION="1.0.1-Ruan-Dizi"
 resetprop "ro.aera.version" "$AERA_VERSION"
 resetprop "ro.aera.release.version" "$AERA_VERSION"
 
-# Display properties for Redmi Pad Pro (1600x2560 native portrait, 120Hz)
+# Display properties for Redmi Pad Pro (1600x2560 native portrait, rotated 90 deg to landscape, 120Hz)
 resetprop "ro.sf.lcd_density" "320"
-resetprop "ro.sf.hwrotation" "0"
+resetprop "ro.sf.hwrotation" "90"
 resetprop "ro.sf.fake_camera" "0"
 
 log "Successfully configured active identity: $DEVICE ($MODEL)"
