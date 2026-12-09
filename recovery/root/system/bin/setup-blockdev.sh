@@ -33,8 +33,9 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
     done_ok && break
 
     # 1. Path from the bootloader property (normal case).
-    if [ -n "$ro.boot.bootdevice" ]; then
-        link "/dev/block/platform/soc/$ro.boot.bootdevice" /dev/block/bootdevice
+    BOOTDEV="$(getprop ro.boot.bootdevice 2>/dev/null)"
+    if [ -n "$BOOTDEV" ]; then
+        link "/dev/block/platform/soc/$BOOTDEV" /dev/block/bootdevice
     fi
 
     # 2. Known SM7435 UFS host path.

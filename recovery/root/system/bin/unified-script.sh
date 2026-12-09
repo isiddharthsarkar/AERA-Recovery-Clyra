@@ -176,7 +176,7 @@ setproductnames() {
 setmodels() {
     target_model="$1"
     target_desc="$2"
-    brand="Redmi"
+    brand="${3:-Redmi}"
 
     resetprop "ro.product.model" "$target_model"
     resetprop "ro.product.odm.model" "$target_model"
@@ -221,19 +221,36 @@ resetprop "ro.twrp.target.devices" "$TARGET_DEVICES"
 resetprop "ro.aera.target.devices" "$TARGET_DEVICES"
 resetprop "ro.orangefox.target.devices" "$TARGET_DEVICES"
 
+SKU="$(getprop ro.boot.product.hardware.sku 2>/dev/null)"
+[ -n "$SKU" ] || SKU="$(getprop ro.boot.hardware.sku 2>/dev/null)"
+BOOT_BRAND="$(getprop ro.boot.brand 2>/dev/null)"
+BRAND_HINT="$(printf '%s %s' "$SKU" "$BOOT_BRAND" | tr '[:upper:]' '[:lower:]')"
+case "$BRAND_HINT" in
+    *poco*) BRAND="POCO" ;;
+    *)      BRAND="Redmi" ;;
+esac
+
 if [ "$DEVICE" = "ruan" ]; then
-    MODEL="Redmi Pad Pro 5G"
+    if [ "$BRAND" = "POCO" ]; then
+        MODEL="POCO Pad 5G"
+    else
+        MODEL="Redmi Pad Pro 5G"
+    fi
     PRODUCT_NAME="ruan_global"
     FINGERPRINT="Redmi/ruan/ruan:16/BP2A.250305.002/OS3.0.306.0.WFSINXM:user/release-keys"
 else
-    MODEL="Redmi Pad Pro"
+    if [ "$BRAND" = "POCO" ]; then
+        MODEL="POCO Pad"
+    else
+        MODEL="Redmi Pad Pro"
+    fi
     PRODUCT_NAME="dizi_global"
     FINGERPRINT="Redmi/dizi/dizi:16/BP2A.250305.002/OS3.0.306.0.WNMINXM:user/release-keys"
 fi
 
 setdevicespecs "$DEVICE"
 setproductnames "$PRODUCT_NAME"
-setmodels "$MODEL" "$MODEL"
+setmodels "$MODEL" "$MODEL" "$BRAND"
 setfingerprints "$FINGERPRINT"
 
 # Hardware and platform properties

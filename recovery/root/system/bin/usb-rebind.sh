@@ -4,17 +4,20 @@
 # ready yet, leaving adb/MTP offline even though adbd is running. Retry the
 # bind after boot and whenever sys.usb.config changes (e.g. MTP / sideload).
 
-UDC=a600000.dwc3
+UDC="$(getprop sys.usb.controller 2>/dev/null)"
+[ -n "$UDC" ] || UDC=a600000.dwc3
 CFG=/config/usb_gadget/g1/UDC
 LOG=/tmp/usb-rebind.log
 
 [ -e "$CFG" ] || exit 0
+[ "$(getprop sys.usb.config 2>/dev/null)" = "none" ] && exit 0
 
 # Give adbd/mtp a moment to open their FunctionFS ep0 before checking.
 sleep 1
 
 i=0
 while [ $i -lt 20 ]; do
+    [ "$(getprop sys.usb.config 2>/dev/null)" = "none" ] && exit 0
     i=$((i + 1))
     cur="$(cat "$CFG" 2>/dev/null)"
     if [ "$cur" != "$UDC" ]; then

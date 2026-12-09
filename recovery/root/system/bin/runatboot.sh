@@ -49,14 +49,26 @@ try_modprobe() {
 # Wi-Fi needs the CNSS stack before wpa_supplicant can bring the radio up.
 load_vendor_drivers() {
     for mod in \
-        xiaomi_touch focaltech_touch focaltech_fts goodix_core goodix_fod \
+        nt36532_spi nt36xxx-spi nt36xxx-i2c xiaomi_touch \
+        focaltech_touch focaltech_fts goodix_core goodix_fod \
+        qseecom-mod qseecom_dlkm \
         qti_battery_charger_main qti_battery_charger pmic_glink_altmode pmic_glink \
-        ucsi_glink dwc3-msm \
+        altmode-glink ucsi_glink fsa4480-i2c \
+        dwc3-msm phy-msm-ssusb-qmp phy-msm-snps-hs usb_bam \
         cnss2 cnss_prealloc cnss_utils cnss_nl mi_cnss_statistic \
         cnss_plat_ipc_qmi_svc wlan_firmware_service qca_cld3_qca6750
     do
         try_modprobe "$mod"
     done
+
+    # Ensure touch/pen device nodes and active pen scanning are usable once modules load.
+    [ -e /dev/xiaomi-touch ] && { chown system:system /dev/xiaomi-touch; chmod 0660 /dev/xiaomi-touch; } 2>/dev/null
+    [ -e /dev/mipp_pen0 ] && { chown system:system /dev/mipp_pen0; chmod 0660 /dev/mipp_pen0; } 2>/dev/null
+    if [ -e /sys/class/touch/touch_dev/pen_connect_strategy ]; then
+        chown system:system /sys/class/touch/touch_dev/pen_connect_strategy 2>/dev/null
+        chmod 0664 /sys/class/touch/touch_dev/pen_connect_strategy 2>/dev/null
+        echo 1 > /sys/class/touch/touch_dev/pen_connect_strategy 2>/dev/null
+    fi
 }
 
 # Create symlinks for busybox applets from predefined list
